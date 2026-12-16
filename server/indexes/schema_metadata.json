@@ -1,0 +1,1192 @@
+[
+  {
+    "database_id": "chinook",
+    "table_name": "Album",
+    "row_count": 347,
+    "columns": [
+      {
+        "name": "AlbumId",
+        "type": "INTEGER",
+        "primary_key": true,
+        "nullable": false
+      },
+      {
+        "name": "Title",
+        "type": "NVARCHAR(160)",
+        "primary_key": false,
+        "nullable": false
+      },
+      {
+        "name": "ArtistId",
+        "type": "INTEGER",
+        "primary_key": false,
+        "nullable": false
+      }
+    ],
+    "relationships": [
+      {
+        "from_column": "ArtistId",
+        "to_table": "Artist",
+        "to_column": "ArtistId"
+      }
+    ],
+    "sample_values": {},
+    "chunk_text": "Database: chinook (Chinook digital media store database containing artists, albums, tracks, genres, media types, playlists, employees, customers, invoices, and invoice line items.)\nTable: Album (347 rows)\nColumns: AlbumId (INTEGER PK), Title (NVARCHAR(160)), ArtistId (INTEGER)\nForeign Keys: ArtistId -> Artist.ArtistId\nTop Categorical Values: none"
+  },
+  {
+    "database_id": "chinook",
+    "table_name": "Artist",
+    "row_count": 275,
+    "columns": [
+      {
+        "name": "ArtistId",
+        "type": "INTEGER",
+        "primary_key": true,
+        "nullable": false
+      },
+      {
+        "name": "Name",
+        "type": "NVARCHAR(120)",
+        "primary_key": false,
+        "nullable": true
+      }
+    ],
+    "relationships": [],
+    "sample_values": {},
+    "chunk_text": "Database: chinook (Chinook digital media store database containing artists, albums, tracks, genres, media types, playlists, employees, customers, invoices, and invoice line items.)\nTable: Artist (275 rows)\nColumns: ArtistId (INTEGER PK), Name (NVARCHAR(120))\nForeign Keys: none\nTop Categorical Values: none"
+  },
+  {
+    "database_id": "chinook",
+    "table_name": "Customer",
+    "row_count": 59,
+    "columns": [
+      {
+        "name": "CustomerId",
+        "type": "INTEGER",
+        "primary_key": true,
+        "nullable": false
+      },
+      {
+        "name": "FirstName",
+        "type": "NVARCHAR(40)",
+        "primary_key": false,
+        "nullable": false
+      },
+      {
+        "name": "LastName",
+        "type": "NVARCHAR(20)",
+        "primary_key": false,
+        "nullable": false
+      },
+      {
+        "name": "Company",
+        "type": "NVARCHAR(80)",
+        "primary_key": false,
+        "nullable": true
+      },
+      {
+        "name": "Address",
+        "type": "NVARCHAR(70)",
+        "primary_key": false,
+        "nullable": true
+      },
+      {
+        "name": "City",
+        "type": "NVARCHAR(40)",
+        "primary_key": false,
+        "nullable": true
+      },
+      {
+        "name": "State",
+        "type": "NVARCHAR(40)",
+        "primary_key": false,
+        "nullable": true
+      },
+      {
+        "name": "Country",
+        "type": "NVARCHAR(40)",
+        "primary_key": false,
+        "nullable": true
+      },
+      {
+        "name": "PostalCode",
+        "type": "NVARCHAR(10)",
+        "primary_key": false,
+        "nullable": true
+      },
+      {
+        "name": "Phone",
+        "type": "NVARCHAR(24)",
+        "primary_key": false,
+        "nullable": true
+      },
+      {
+        "name": "Fax",
+        "type": "NVARCHAR(24)",
+        "primary_key": false,
+        "nullable": true
+      },
+      {
+        "name": "Email",
+        "type": "NVARCHAR(60)",
+        "primary_key": false,
+        "nullable": false
+      },
+      {
+        "name": "SupportRepId",
+        "type": "INTEGER",
+        "primary_key": false,
+        "nullable": true
+      }
+    ],
+    "relationships": [
+      {
+        "from_column": "SupportRepId",
+        "to_table": "Employee",
+        "to_column": "EmployeeId"
+      }
+    ],
+    "sample_values": {
+      "FirstName": [
+        "Frank",
+        "Mark",
+        "Aaron",
+        "Alexandre",
+        "Astrid"
+      ],
+      "LastName": [
+        "Almeida",
+        "Barnett",
+        "Bernard",
+        "Brooks",
+        "Brown"
+      ],
+      "Company": [
+        "Apple Inc.",
+        "Banco do Brasil S.A.",
+        "Embraer - Empresa Brasileira de Aeron\u00e1utica S.A.",
+        "Google Inc.",
+        "JetBrains s.r.o."
+      ],
+      "City": [
+        "Berlin",
+        "London",
+        "Mountain View",
+        "Paris",
+        "Prague"
+      ],
+      "State": [
+        "CA",
+        "SP",
+        "ON",
+        "AB",
+        "AZ"
+      ],
+      "Country": [
+        "USA",
+        "Canada",
+        "Brazil",
+        "France",
+        "Germany"
+      ]
+    },
+    "chunk_text": "Database: chinook (Chinook digital media store database containing artists, albums, tracks, genres, media types, playlists, employees, customers, invoices, and invoice line items.)\nTable: Customer (59 rows)\nColumns: CustomerId (INTEGER PK), FirstName (NVARCHAR(40)), LastName (NVARCHAR(20)), Company (NVARCHAR(80)), Address (NVARCHAR(70)), City (NVARCHAR(40)), State (NVARCHAR(40)), Country (NVARCHAR(40)), PostalCode (NVARCHAR(10)), Phone (NVARCHAR(24)), Fax (NVARCHAR(24)), Email (NVARCHAR(60)), SupportRepId (INTEGER)\nForeign Keys: SupportRepId -> Employee.EmployeeId\nTop Categorical Values: FirstName: Frank, Mark, Aaron, Alexandre, Astrid; LastName: Almeida, Barnett, Bernard, Brooks, Brown; Company: Apple Inc., Banco do Brasil S.A., Embraer - Empresa Brasileira de Aeron\u00e1utica S.A., Google Inc., JetBrains s.r.o.; City: Berlin, London, Mountain View, Paris, Prague; State: CA, SP, ON, AB, AZ; Country: USA, Canada, Brazil, France, Germany"
+  },
+  {
+    "database_id": "chinook",
+    "table_name": "Employee",
+    "row_count": 8,
+    "columns": [
+      {
+        "name": "EmployeeId",
+        "type": "INTEGER",
+        "primary_key": true,
+        "nullable": false
+      },
+      {
+        "name": "LastName",
+        "type": "NVARCHAR(20)",
+        "primary_key": false,
+        "nullable": false
+      },
+      {
+        "name": "FirstName",
+        "type": "NVARCHAR(20)",
+        "primary_key": false,
+        "nullable": false
+      },
+      {
+        "name": "Title",
+        "type": "NVARCHAR(30)",
+        "primary_key": false,
+        "nullable": true
+      },
+      {
+        "name": "ReportsTo",
+        "type": "INTEGER",
+        "primary_key": false,
+        "nullable": true
+      },
+      {
+        "name": "BirthDate",
+        "type": "DATETIME",
+        "primary_key": false,
+        "nullable": true
+      },
+      {
+        "name": "HireDate",
+        "type": "DATETIME",
+        "primary_key": false,
+        "nullable": true
+      },
+      {
+        "name": "Address",
+        "type": "NVARCHAR(70)",
+        "primary_key": false,
+        "nullable": true
+      },
+      {
+        "name": "City",
+        "type": "NVARCHAR(40)",
+        "primary_key": false,
+        "nullable": true
+      },
+      {
+        "name": "State",
+        "type": "NVARCHAR(40)",
+        "primary_key": false,
+        "nullable": true
+      },
+      {
+        "name": "Country",
+        "type": "NVARCHAR(40)",
+        "primary_key": false,
+        "nullable": true
+      },
+      {
+        "name": "PostalCode",
+        "type": "NVARCHAR(10)",
+        "primary_key": false,
+        "nullable": true
+      },
+      {
+        "name": "Phone",
+        "type": "NVARCHAR(24)",
+        "primary_key": false,
+        "nullable": true
+      },
+      {
+        "name": "Fax",
+        "type": "NVARCHAR(24)",
+        "primary_key": false,
+        "nullable": true
+      },
+      {
+        "name": "Email",
+        "type": "NVARCHAR(60)",
+        "primary_key": false,
+        "nullable": true
+      }
+    ],
+    "relationships": [
+      {
+        "from_column": "ReportsTo",
+        "to_table": "Employee",
+        "to_column": "EmployeeId"
+      }
+    ],
+    "sample_values": {
+      "LastName": [
+        "Adams",
+        "Callahan",
+        "Edwards",
+        "Johnson",
+        "King"
+      ],
+      "FirstName": [
+        "Andrew",
+        "Jane",
+        "Laura",
+        "Margaret",
+        "Michael"
+      ],
+      "City": [
+        "Calgary",
+        "Lethbridge",
+        "Edmonton"
+      ],
+      "State": [
+        "AB"
+      ],
+      "Country": [
+        "Canada"
+      ]
+    },
+    "chunk_text": "Database: chinook (Chinook digital media store database containing artists, albums, tracks, genres, media types, playlists, employees, customers, invoices, and invoice line items.)\nTable: Employee (8 rows)\nColumns: EmployeeId (INTEGER PK), LastName (NVARCHAR(20)), FirstName (NVARCHAR(20)), Title (NVARCHAR(30)), ReportsTo (INTEGER), BirthDate (DATETIME), HireDate (DATETIME), Address (NVARCHAR(70)), City (NVARCHAR(40)), State (NVARCHAR(40)), Country (NVARCHAR(40)), PostalCode (NVARCHAR(10)), Phone (NVARCHAR(24)), Fax (NVARCHAR(24)), Email (NVARCHAR(60))\nForeign Keys: ReportsTo -> Employee.EmployeeId\nTop Categorical Values: LastName: Adams, Callahan, Edwards, Johnson, King; FirstName: Andrew, Jane, Laura, Margaret, Michael; City: Calgary, Lethbridge, Edmonton; State: AB; Country: Canada"
+  },
+  {
+    "database_id": "chinook",
+    "table_name": "Genre",
+    "row_count": 25,
+    "columns": [
+      {
+        "name": "GenreId",
+        "type": "INTEGER",
+        "primary_key": true,
+        "nullable": false
+      },
+      {
+        "name": "Name",
+        "type": "NVARCHAR(120)",
+        "primary_key": false,
+        "nullable": true
+      }
+    ],
+    "relationships": [],
+    "sample_values": {
+      "Name": [
+        "Alternative",
+        "Alternative & Punk",
+        "Blues",
+        "Bossa Nova",
+        "Classical"
+      ]
+    },
+    "chunk_text": "Database: chinook (Chinook digital media store database containing artists, albums, tracks, genres, media types, playlists, employees, customers, invoices, and invoice line items.)\nTable: Genre (25 rows)\nColumns: GenreId (INTEGER PK), Name (NVARCHAR(120))\nForeign Keys: none\nTop Categorical Values: Name: Alternative, Alternative & Punk, Blues, Bossa Nova, Classical"
+  },
+  {
+    "database_id": "chinook",
+    "table_name": "Invoice",
+    "row_count": 412,
+    "columns": [
+      {
+        "name": "InvoiceId",
+        "type": "INTEGER",
+        "primary_key": true,
+        "nullable": false
+      },
+      {
+        "name": "CustomerId",
+        "type": "INTEGER",
+        "primary_key": false,
+        "nullable": false
+      },
+      {
+        "name": "InvoiceDate",
+        "type": "DATETIME",
+        "primary_key": false,
+        "nullable": false
+      },
+      {
+        "name": "BillingAddress",
+        "type": "NVARCHAR(70)",
+        "primary_key": false,
+        "nullable": true
+      },
+      {
+        "name": "BillingCity",
+        "type": "NVARCHAR(40)",
+        "primary_key": false,
+        "nullable": true
+      },
+      {
+        "name": "BillingState",
+        "type": "NVARCHAR(40)",
+        "primary_key": false,
+        "nullable": true
+      },
+      {
+        "name": "BillingCountry",
+        "type": "NVARCHAR(40)",
+        "primary_key": false,
+        "nullable": true
+      },
+      {
+        "name": "BillingPostalCode",
+        "type": "NVARCHAR(10)",
+        "primary_key": false,
+        "nullable": true
+      },
+      {
+        "name": "Total",
+        "type": "NUMERIC(10,2)",
+        "primary_key": false,
+        "nullable": false
+      }
+    ],
+    "relationships": [
+      {
+        "from_column": "CustomerId",
+        "to_table": "Customer",
+        "to_column": "CustomerId"
+      }
+    ],
+    "sample_values": {
+      "BillingCity": [
+        "Berlin",
+        "London",
+        "Mountain View",
+        "Paris",
+        "Prague"
+      ],
+      "BillingState": [
+        "CA",
+        "SP",
+        "ON",
+        "AB",
+        "AZ"
+      ],
+      "BillingCountry": [
+        "USA",
+        "Canada",
+        "Brazil",
+        "France",
+        "Germany"
+      ]
+    },
+    "chunk_text": "Database: chinook (Chinook digital media store database containing artists, albums, tracks, genres, media types, playlists, employees, customers, invoices, and invoice line items.)\nTable: Invoice (412 rows)\nColumns: InvoiceId (INTEGER PK), CustomerId (INTEGER), InvoiceDate (DATETIME), BillingAddress (NVARCHAR(70)), BillingCity (NVARCHAR(40)), BillingState (NVARCHAR(40)), BillingCountry (NVARCHAR(40)), BillingPostalCode (NVARCHAR(10)), Total (NUMERIC(10,2))\nForeign Keys: CustomerId -> Customer.CustomerId\nTop Categorical Values: BillingCity: Berlin, London, Mountain View, Paris, Prague; BillingState: CA, SP, ON, AB, AZ; BillingCountry: USA, Canada, Brazil, France, Germany"
+  },
+  {
+    "database_id": "chinook",
+    "table_name": "InvoiceLine",
+    "row_count": 2240,
+    "columns": [
+      {
+        "name": "InvoiceLineId",
+        "type": "INTEGER",
+        "primary_key": true,
+        "nullable": false
+      },
+      {
+        "name": "InvoiceId",
+        "type": "INTEGER",
+        "primary_key": false,
+        "nullable": false
+      },
+      {
+        "name": "TrackId",
+        "type": "INTEGER",
+        "primary_key": false,
+        "nullable": false
+      },
+      {
+        "name": "UnitPrice",
+        "type": "NUMERIC(10,2)",
+        "primary_key": false,
+        "nullable": false
+      },
+      {
+        "name": "Quantity",
+        "type": "INTEGER",
+        "primary_key": false,
+        "nullable": false
+      }
+    ],
+    "relationships": [
+      {
+        "from_column": "TrackId",
+        "to_table": "Track",
+        "to_column": "TrackId"
+      },
+      {
+        "from_column": "InvoiceId",
+        "to_table": "Invoice",
+        "to_column": "InvoiceId"
+      }
+    ],
+    "sample_values": {},
+    "chunk_text": "Database: chinook (Chinook digital media store database containing artists, albums, tracks, genres, media types, playlists, employees, customers, invoices, and invoice line items.)\nTable: InvoiceLine (2240 rows)\nColumns: InvoiceLineId (INTEGER PK), InvoiceId (INTEGER), TrackId (INTEGER), UnitPrice (NUMERIC(10,2)), Quantity (INTEGER)\nForeign Keys: TrackId -> Track.TrackId; InvoiceId -> Invoice.InvoiceId\nTop Categorical Values: none"
+  },
+  {
+    "database_id": "chinook",
+    "table_name": "MediaType",
+    "row_count": 5,
+    "columns": [
+      {
+        "name": "MediaTypeId",
+        "type": "INTEGER",
+        "primary_key": true,
+        "nullable": false
+      },
+      {
+        "name": "Name",
+        "type": "NVARCHAR(120)",
+        "primary_key": false,
+        "nullable": true
+      }
+    ],
+    "relationships": [],
+    "sample_values": {
+      "Name": [
+        "AAC audio file",
+        "MPEG audio file",
+        "Protected AAC audio file",
+        "Protected MPEG-4 video file",
+        "Purchased AAC audio file"
+      ]
+    },
+    "chunk_text": "Database: chinook (Chinook digital media store database containing artists, albums, tracks, genres, media types, playlists, employees, customers, invoices, and invoice line items.)\nTable: MediaType (5 rows)\nColumns: MediaTypeId (INTEGER PK), Name (NVARCHAR(120))\nForeign Keys: none\nTop Categorical Values: Name: AAC audio file, MPEG audio file, Protected AAC audio file, Protected MPEG-4 video file, Purchased AAC audio file"
+  },
+  {
+    "database_id": "chinook",
+    "table_name": "Playlist",
+    "row_count": 18,
+    "columns": [
+      {
+        "name": "PlaylistId",
+        "type": "INTEGER",
+        "primary_key": true,
+        "nullable": false
+      },
+      {
+        "name": "Name",
+        "type": "NVARCHAR(120)",
+        "primary_key": false,
+        "nullable": true
+      }
+    ],
+    "relationships": [],
+    "sample_values": {
+      "Name": [
+        "Audiobooks",
+        "Movies",
+        "Music",
+        "TV Shows",
+        "90\u2019s Music"
+      ]
+    },
+    "chunk_text": "Database: chinook (Chinook digital media store database containing artists, albums, tracks, genres, media types, playlists, employees, customers, invoices, and invoice line items.)\nTable: Playlist (18 rows)\nColumns: PlaylistId (INTEGER PK), Name (NVARCHAR(120))\nForeign Keys: none\nTop Categorical Values: Name: Audiobooks, Movies, Music, TV Shows, 90\u2019s Music"
+  },
+  {
+    "database_id": "chinook",
+    "table_name": "PlaylistTrack",
+    "row_count": 8715,
+    "columns": [
+      {
+        "name": "PlaylistId",
+        "type": "INTEGER",
+        "primary_key": true,
+        "nullable": false
+      },
+      {
+        "name": "TrackId",
+        "type": "INTEGER",
+        "primary_key": true,
+        "nullable": false
+      }
+    ],
+    "relationships": [
+      {
+        "from_column": "TrackId",
+        "to_table": "Track",
+        "to_column": "TrackId"
+      },
+      {
+        "from_column": "PlaylistId",
+        "to_table": "Playlist",
+        "to_column": "PlaylistId"
+      }
+    ],
+    "sample_values": {},
+    "chunk_text": "Database: chinook (Chinook digital media store database containing artists, albums, tracks, genres, media types, playlists, employees, customers, invoices, and invoice line items.)\nTable: PlaylistTrack (8715 rows)\nColumns: PlaylistId (INTEGER PK), TrackId (INTEGER PK)\nForeign Keys: TrackId -> Track.TrackId; PlaylistId -> Playlist.PlaylistId\nTop Categorical Values: none"
+  },
+  {
+    "database_id": "chinook",
+    "table_name": "Track",
+    "row_count": 3503,
+    "columns": [
+      {
+        "name": "TrackId",
+        "type": "INTEGER",
+        "primary_key": true,
+        "nullable": false
+      },
+      {
+        "name": "Name",
+        "type": "NVARCHAR(200)",
+        "primary_key": false,
+        "nullable": false
+      },
+      {
+        "name": "AlbumId",
+        "type": "INTEGER",
+        "primary_key": false,
+        "nullable": true
+      },
+      {
+        "name": "MediaTypeId",
+        "type": "INTEGER",
+        "primary_key": false,
+        "nullable": false
+      },
+      {
+        "name": "GenreId",
+        "type": "INTEGER",
+        "primary_key": false,
+        "nullable": true
+      },
+      {
+        "name": "Composer",
+        "type": "NVARCHAR(220)",
+        "primary_key": false,
+        "nullable": true
+      },
+      {
+        "name": "Milliseconds",
+        "type": "INTEGER",
+        "primary_key": false,
+        "nullable": false
+      },
+      {
+        "name": "Bytes",
+        "type": "INTEGER",
+        "primary_key": false,
+        "nullable": true
+      },
+      {
+        "name": "UnitPrice",
+        "type": "NUMERIC(10,2)",
+        "primary_key": false,
+        "nullable": false
+      }
+    ],
+    "relationships": [
+      {
+        "from_column": "MediaTypeId",
+        "to_table": "MediaType",
+        "to_column": "MediaTypeId"
+      },
+      {
+        "from_column": "GenreId",
+        "to_table": "Genre",
+        "to_column": "GenreId"
+      },
+      {
+        "from_column": "AlbumId",
+        "to_table": "Album",
+        "to_column": "AlbumId"
+      }
+    ],
+    "sample_values": {},
+    "chunk_text": "Database: chinook (Chinook digital media store database containing artists, albums, tracks, genres, media types, playlists, employees, customers, invoices, and invoice line items.)\nTable: Track (3503 rows)\nColumns: TrackId (INTEGER PK), Name (NVARCHAR(200)), AlbumId (INTEGER), MediaTypeId (INTEGER), GenreId (INTEGER), Composer (NVARCHAR(220)), Milliseconds (INTEGER), Bytes (INTEGER), UnitPrice (NUMERIC(10,2))\nForeign Keys: MediaTypeId -> MediaType.MediaTypeId; GenreId -> Genre.GenreId; AlbumId -> Album.AlbumId\nTop Categorical Values: none"
+  },
+  {
+    "database_id": "olist_demo",
+    "table_name": "category_translation",
+    "row_count": 71,
+    "columns": [
+      {
+        "name": "product_category_name",
+        "type": "TEXT",
+        "primary_key": true,
+        "nullable": true
+      },
+      {
+        "name": "product_category_name_english",
+        "type": "TEXT",
+        "primary_key": false,
+        "nullable": false
+      }
+    ],
+    "relationships": [],
+    "sample_values": {
+      "product_category_name": [
+        "agro_industria_e_comercio",
+        "alimentos",
+        "alimentos_bebidas",
+        "artes",
+        "artes_e_artesanato"
+      ],
+      "product_category_name_english": [
+        "agro_industry_and_commerce",
+        "air_conditioning",
+        "art",
+        "arts_and_craftmanship",
+        "audio"
+      ]
+    },
+    "chunk_text": "Database: olist_demo (Olist Brazilian e-commerce marketplace database containing orders, order items, payments, reviews, products, Portuguese-to-English category translations, sellers, customers, and geolocation coordinates.)\nTable: category_translation (71 rows)\nColumns: product_category_name (TEXT PK), product_category_name_english (TEXT)\nForeign Keys: none\nTop Categorical Values: product_category_name: agro_industria_e_comercio, alimentos, alimentos_bebidas, artes, artes_e_artesanato; product_category_name_english: agro_industry_and_commerce, air_conditioning, art, arts_and_craftmanship, audio"
+  },
+  {
+    "database_id": "olist_demo",
+    "table_name": "customers",
+    "row_count": 500,
+    "columns": [
+      {
+        "name": "customer_id",
+        "type": "TEXT",
+        "primary_key": true,
+        "nullable": true
+      },
+      {
+        "name": "customer_unique_id",
+        "type": "TEXT",
+        "primary_key": false,
+        "nullable": false
+      },
+      {
+        "name": "customer_zip_code_prefix",
+        "type": "TEXT",
+        "primary_key": false,
+        "nullable": true
+      },
+      {
+        "name": "customer_city",
+        "type": "TEXT",
+        "primary_key": false,
+        "nullable": true
+      },
+      {
+        "name": "customer_state",
+        "type": "TEXT",
+        "primary_key": false,
+        "nullable": true
+      }
+    ],
+    "relationships": [],
+    "sample_values": {
+      "customer_city": [
+        "sao paulo",
+        "rio de janeiro",
+        "curitiba",
+        "porto alegre",
+        "santo andre"
+      ],
+      "customer_state": [
+        "SP",
+        "RJ",
+        "MG",
+        "RS",
+        "PR"
+      ]
+    },
+    "chunk_text": "Database: olist_demo (Olist Brazilian e-commerce marketplace database containing orders, order items, payments, reviews, products, Portuguese-to-English category translations, sellers, customers, and geolocation coordinates.)\nTable: customers (500 rows)\nColumns: customer_id (TEXT PK), customer_unique_id (TEXT), customer_zip_code_prefix (TEXT), customer_city (TEXT), customer_state (TEXT)\nForeign Keys: none\nTop Categorical Values: customer_city: sao paulo, rio de janeiro, curitiba, porto alegre, santo andre; customer_state: SP, RJ, MG, RS, PR"
+  },
+  {
+    "database_id": "olist_demo",
+    "table_name": "dim_geolocation",
+    "row_count": 520,
+    "columns": [
+      {
+        "name": "geolocation_zip_code_prefix",
+        "type": "TEXT",
+        "primary_key": true,
+        "nullable": true
+      },
+      {
+        "name": "avg_lat",
+        "type": "REAL",
+        "primary_key": false,
+        "nullable": true
+      },
+      {
+        "name": "avg_lng",
+        "type": "REAL",
+        "primary_key": false,
+        "nullable": true
+      },
+      {
+        "name": "geolocation_city",
+        "type": "TEXT",
+        "primary_key": false,
+        "nullable": true
+      },
+      {
+        "name": "geolocation_state",
+        "type": "TEXT",
+        "primary_key": false,
+        "nullable": true
+      }
+    ],
+    "relationships": [],
+    "sample_values": {
+      "geolocation_city": [
+        "sao paulo",
+        "rio de janeiro",
+        "curitiba",
+        "belo horizonte",
+        "s\u00e3o paulo"
+      ],
+      "geolocation_state": [
+        "SP",
+        "MG",
+        "RJ",
+        "PR",
+        "SC"
+      ]
+    },
+    "chunk_text": "Database: olist_demo (Olist Brazilian e-commerce marketplace database containing orders, order items, payments, reviews, products, Portuguese-to-English category translations, sellers, customers, and geolocation coordinates.)\nTable: dim_geolocation (520 rows)\nColumns: geolocation_zip_code_prefix (TEXT PK), avg_lat (REAL), avg_lng (REAL), geolocation_city (TEXT), geolocation_state (TEXT)\nForeign Keys: none\nTop Categorical Values: geolocation_city: sao paulo, rio de janeiro, curitiba, belo horizonte, s\u00e3o paulo; geolocation_state: SP, MG, RJ, PR, SC"
+  },
+  {
+    "database_id": "olist_demo",
+    "table_name": "order_items",
+    "row_count": 604,
+    "columns": [
+      {
+        "name": "order_id",
+        "type": "TEXT",
+        "primary_key": true,
+        "nullable": false
+      },
+      {
+        "name": "order_item_id",
+        "type": "INTEGER",
+        "primary_key": true,
+        "nullable": false
+      },
+      {
+        "name": "product_id",
+        "type": "TEXT",
+        "primary_key": false,
+        "nullable": false
+      },
+      {
+        "name": "seller_id",
+        "type": "TEXT",
+        "primary_key": false,
+        "nullable": false
+      },
+      {
+        "name": "shipping_limit_date",
+        "type": "TEXT",
+        "primary_key": false,
+        "nullable": true
+      },
+      {
+        "name": "price",
+        "type": "REAL",
+        "primary_key": false,
+        "nullable": false
+      },
+      {
+        "name": "freight_value",
+        "type": "REAL",
+        "primary_key": false,
+        "nullable": false
+      }
+    ],
+    "relationships": [
+      {
+        "from_column": "seller_id",
+        "to_table": "sellers",
+        "to_column": "seller_id"
+      },
+      {
+        "from_column": "product_id",
+        "to_table": "products",
+        "to_column": "product_id"
+      },
+      {
+        "from_column": "order_id",
+        "to_table": "orders",
+        "to_column": "order_id"
+      }
+    ],
+    "sample_values": {},
+    "chunk_text": "Database: olist_demo (Olist Brazilian e-commerce marketplace database containing orders, order items, payments, reviews, products, Portuguese-to-English category translations, sellers, customers, and geolocation coordinates.)\nTable: order_items (604 rows)\nColumns: order_id (TEXT PK), order_item_id (INTEGER PK), product_id (TEXT), seller_id (TEXT), shipping_limit_date (TEXT), price (REAL), freight_value (REAL)\nForeign Keys: seller_id -> sellers.seller_id; product_id -> products.product_id; order_id -> orders.order_id\nTop Categorical Values: none"
+  },
+  {
+    "database_id": "olist_demo",
+    "table_name": "order_payments",
+    "row_count": 517,
+    "columns": [
+      {
+        "name": "order_id",
+        "type": "TEXT",
+        "primary_key": true,
+        "nullable": false
+      },
+      {
+        "name": "payment_sequential",
+        "type": "INTEGER",
+        "primary_key": true,
+        "nullable": false
+      },
+      {
+        "name": "payment_type",
+        "type": "TEXT",
+        "primary_key": false,
+        "nullable": false
+      },
+      {
+        "name": "payment_installments",
+        "type": "INTEGER",
+        "primary_key": false,
+        "nullable": false
+      },
+      {
+        "name": "payment_value",
+        "type": "REAL",
+        "primary_key": false,
+        "nullable": false
+      }
+    ],
+    "relationships": [
+      {
+        "from_column": "order_id",
+        "to_table": "orders",
+        "to_column": "order_id"
+      }
+    ],
+    "sample_values": {
+      "payment_type": [
+        "credit_card",
+        "boleto",
+        "voucher",
+        "debit_card"
+      ]
+    },
+    "chunk_text": "Database: olist_demo (Olist Brazilian e-commerce marketplace database containing orders, order items, payments, reviews, products, Portuguese-to-English category translations, sellers, customers, and geolocation coordinates.)\nTable: order_payments (517 rows)\nColumns: order_id (TEXT PK), payment_sequential (INTEGER PK), payment_type (TEXT), payment_installments (INTEGER), payment_value (REAL)\nForeign Keys: order_id -> orders.order_id\nTop Categorical Values: payment_type: credit_card, boleto, voucher, debit_card"
+  },
+  {
+    "database_id": "olist_demo",
+    "table_name": "order_reviews",
+    "row_count": 516,
+    "columns": [
+      {
+        "name": "review_id",
+        "type": "TEXT",
+        "primary_key": true,
+        "nullable": false
+      },
+      {
+        "name": "order_id",
+        "type": "TEXT",
+        "primary_key": true,
+        "nullable": false
+      },
+      {
+        "name": "review_score",
+        "type": "INTEGER",
+        "primary_key": false,
+        "nullable": false
+      },
+      {
+        "name": "review_comment_title",
+        "type": "TEXT",
+        "primary_key": false,
+        "nullable": true
+      },
+      {
+        "name": "review_comment_message",
+        "type": "TEXT",
+        "primary_key": false,
+        "nullable": true
+      },
+      {
+        "name": "review_creation_date",
+        "type": "TEXT",
+        "primary_key": false,
+        "nullable": true
+      },
+      {
+        "name": "review_answer_timestamp",
+        "type": "TEXT",
+        "primary_key": false,
+        "nullable": true
+      }
+    ],
+    "relationships": [
+      {
+        "from_column": "order_id",
+        "to_table": "orders",
+        "to_column": "order_id"
+      }
+    ],
+    "sample_values": {},
+    "chunk_text": "Database: olist_demo (Olist Brazilian e-commerce marketplace database containing orders, order items, payments, reviews, products, Portuguese-to-English category translations, sellers, customers, and geolocation coordinates.)\nTable: order_reviews (516 rows)\nColumns: review_id (TEXT PK), order_id (TEXT PK), review_score (INTEGER), review_comment_title (TEXT), review_comment_message (TEXT), review_creation_date (TEXT), review_answer_timestamp (TEXT)\nForeign Keys: order_id -> orders.order_id\nTop Categorical Values: none"
+  },
+  {
+    "database_id": "olist_demo",
+    "table_name": "orders",
+    "row_count": 500,
+    "columns": [
+      {
+        "name": "order_id",
+        "type": "TEXT",
+        "primary_key": true,
+        "nullable": true
+      },
+      {
+        "name": "customer_id",
+        "type": "TEXT",
+        "primary_key": false,
+        "nullable": false
+      },
+      {
+        "name": "order_status",
+        "type": "TEXT",
+        "primary_key": false,
+        "nullable": false
+      },
+      {
+        "name": "order_purchase_timestamp",
+        "type": "TEXT",
+        "primary_key": false,
+        "nullable": false
+      },
+      {
+        "name": "order_approved_at",
+        "type": "TEXT",
+        "primary_key": false,
+        "nullable": true
+      },
+      {
+        "name": "order_delivered_carrier_date",
+        "type": "TEXT",
+        "primary_key": false,
+        "nullable": true
+      },
+      {
+        "name": "order_delivered_customer_date",
+        "type": "TEXT",
+        "primary_key": false,
+        "nullable": true
+      },
+      {
+        "name": "order_estimated_delivery_date",
+        "type": "TEXT",
+        "primary_key": false,
+        "nullable": false
+      }
+    ],
+    "relationships": [
+      {
+        "from_column": "customer_id",
+        "to_table": "customers",
+        "to_column": "customer_id"
+      }
+    ],
+    "sample_values": {
+      "order_status": [
+        "delivered",
+        "shipped",
+        "unavailable",
+        "canceled",
+        "processing"
+      ]
+    },
+    "chunk_text": "Database: olist_demo (Olist Brazilian e-commerce marketplace database containing orders, order items, payments, reviews, products, Portuguese-to-English category translations, sellers, customers, and geolocation coordinates.)\nTable: orders (500 rows)\nColumns: order_id (TEXT PK), customer_id (TEXT), order_status (TEXT), order_purchase_timestamp (TEXT), order_approved_at (TEXT), order_delivered_carrier_date (TEXT), order_delivered_customer_date (TEXT), order_estimated_delivery_date (TEXT)\nForeign Keys: customer_id -> customers.customer_id\nTop Categorical Values: order_status: delivered, shipped, unavailable, canceled, processing"
+  },
+  {
+    "database_id": "olist_demo",
+    "table_name": "products",
+    "row_count": 487,
+    "columns": [
+      {
+        "name": "product_id",
+        "type": "TEXT",
+        "primary_key": true,
+        "nullable": true
+      },
+      {
+        "name": "product_category_name",
+        "type": "TEXT",
+        "primary_key": false,
+        "nullable": true
+      },
+      {
+        "name": "product_name_lenght",
+        "type": "REAL",
+        "primary_key": false,
+        "nullable": true
+      },
+      {
+        "name": "product_description_lenght",
+        "type": "REAL",
+        "primary_key": false,
+        "nullable": true
+      },
+      {
+        "name": "product_photos_qty",
+        "type": "REAL",
+        "primary_key": false,
+        "nullable": true
+      },
+      {
+        "name": "product_weight_g",
+        "type": "REAL",
+        "primary_key": false,
+        "nullable": true
+      },
+      {
+        "name": "product_length_cm",
+        "type": "REAL",
+        "primary_key": false,
+        "nullable": true
+      },
+      {
+        "name": "product_height_cm",
+        "type": "REAL",
+        "primary_key": false,
+        "nullable": true
+      },
+      {
+        "name": "product_width_cm",
+        "type": "REAL",
+        "primary_key": false,
+        "nullable": true
+      }
+    ],
+    "relationships": [],
+    "sample_values": {
+      "product_category_name": [
+        "cama_mesa_banho",
+        "esporte_lazer",
+        "moveis_decoracao",
+        "relogios_presentes",
+        "utilidades_domesticas"
+      ]
+    },
+    "chunk_text": "Database: olist_demo (Olist Brazilian e-commerce marketplace database containing orders, order items, payments, reviews, products, Portuguese-to-English category translations, sellers, customers, and geolocation coordinates.)\nTable: products (487 rows)\nColumns: product_id (TEXT PK), product_category_name (TEXT), product_name_lenght (REAL), product_description_lenght (REAL), product_photos_qty (REAL), product_weight_g (REAL), product_length_cm (REAL), product_height_cm (REAL), product_width_cm (REAL)\nForeign Keys: none\nTop Categorical Values: product_category_name: cama_mesa_banho, esporte_lazer, moveis_decoracao, relogios_presentes, utilidades_domesticas"
+  },
+  {
+    "database_id": "olist_demo",
+    "table_name": "sellers",
+    "row_count": 281,
+    "columns": [
+      {
+        "name": "seller_id",
+        "type": "TEXT",
+        "primary_key": true,
+        "nullable": true
+      },
+      {
+        "name": "seller_zip_code_prefix",
+        "type": "TEXT",
+        "primary_key": false,
+        "nullable": true
+      },
+      {
+        "name": "seller_city",
+        "type": "TEXT",
+        "primary_key": false,
+        "nullable": true
+      },
+      {
+        "name": "seller_state",
+        "type": "TEXT",
+        "primary_key": false,
+        "nullable": true
+      }
+    ],
+    "relationships": [],
+    "sample_values": {
+      "seller_city": [
+        "sao paulo",
+        "ibitinga",
+        "curitiba",
+        "belo horizonte",
+        "sao bernardo do campo"
+      ],
+      "seller_state": [
+        "SP",
+        "MG",
+        "PR",
+        "SC",
+        "RJ"
+      ]
+    },
+    "chunk_text": "Database: olist_demo (Olist Brazilian e-commerce marketplace database containing orders, order items, payments, reviews, products, Portuguese-to-English category translations, sellers, customers, and geolocation coordinates.)\nTable: sellers (281 rows)\nColumns: seller_id (TEXT PK), seller_zip_code_prefix (TEXT), seller_city (TEXT), seller_state (TEXT)\nForeign Keys: none\nTop Categorical Values: seller_city: sao paulo, ibitinga, curitiba, belo horizonte, sao bernardo do campo; seller_state: SP, MG, PR, SC, RJ"
+  }
+]

@@ -1,0 +1,342 @@
+database_id: olist_demo
+description: Olist Brazilian e-commerce marketplace database containing orders, order
+  items, payments, reviews, products, Portuguese-to-English category translations,
+  sellers, customers, and geolocation coordinates.
+table_count: 9
+tables:
+- table_name: category_translation
+  row_count: 71
+  columns:
+  - name: product_category_name
+    type: TEXT
+    primary_key: true
+    nullable: true
+  - name: product_category_name_english
+    type: TEXT
+    primary_key: false
+    nullable: false
+  relationships: []
+  sample_values:
+    product_category_name:
+    - agro_industria_e_comercio
+    - alimentos
+    - alimentos_bebidas
+    - artes
+    - artes_e_artesanato
+    product_category_name_english:
+    - agro_industry_and_commerce
+    - air_conditioning
+    - art
+    - arts_and_craftmanship
+    - audio
+- table_name: customers
+  row_count: 500
+  columns:
+  - name: customer_id
+    type: TEXT
+    primary_key: true
+    nullable: true
+  - name: customer_unique_id
+    type: TEXT
+    primary_key: false
+    nullable: false
+  - name: customer_zip_code_prefix
+    type: TEXT
+    primary_key: false
+    nullable: true
+  - name: customer_city
+    type: TEXT
+    primary_key: false
+    nullable: true
+  - name: customer_state
+    type: TEXT
+    primary_key: false
+    nullable: true
+  relationships: []
+  sample_values:
+    customer_city:
+    - sao paulo
+    - rio de janeiro
+    - curitiba
+    - porto alegre
+    - santo andre
+    customer_state:
+    - SP
+    - RJ
+    - MG
+    - RS
+    - PR
+- table_name: dim_geolocation
+  row_count: 520
+  columns:
+  - name: geolocation_zip_code_prefix
+    type: TEXT
+    primary_key: true
+    nullable: true
+  - name: avg_lat
+    type: REAL
+    primary_key: false
+    nullable: true
+  - name: avg_lng
+    type: REAL
+    primary_key: false
+    nullable: true
+  - name: geolocation_city
+    type: TEXT
+    primary_key: false
+    nullable: true
+  - name: geolocation_state
+    type: TEXT
+    primary_key: false
+    nullable: true
+  relationships: []
+  sample_values:
+    geolocation_city:
+    - sao paulo
+    - rio de janeiro
+    - curitiba
+    - belo horizonte
+    - são paulo
+    geolocation_state:
+    - SP
+    - MG
+    - RJ
+    - PR
+    - SC
+- table_name: order_items
+  row_count: 604
+  columns:
+  - name: order_id
+    type: TEXT
+    primary_key: true
+    nullable: false
+  - name: order_item_id
+    type: INTEGER
+    primary_key: true
+    nullable: false
+  - name: product_id
+    type: TEXT
+    primary_key: false
+    nullable: false
+  - name: seller_id
+    type: TEXT
+    primary_key: false
+    nullable: false
+  - name: shipping_limit_date
+    type: TEXT
+    primary_key: false
+    nullable: true
+  - name: price
+    type: REAL
+    primary_key: false
+    nullable: false
+  - name: freight_value
+    type: REAL
+    primary_key: false
+    nullable: false
+  relationships:
+  - from_column: seller_id
+    to_table: sellers
+    to_column: seller_id
+  - from_column: product_id
+    to_table: products
+    to_column: product_id
+  - from_column: order_id
+    to_table: orders
+    to_column: order_id
+  sample_values: {}
+- table_name: order_payments
+  row_count: 517
+  columns:
+  - name: order_id
+    type: TEXT
+    primary_key: true
+    nullable: false
+  - name: payment_sequential
+    type: INTEGER
+    primary_key: true
+    nullable: false
+  - name: payment_type
+    type: TEXT
+    primary_key: false
+    nullable: false
+  - name: payment_installments
+    type: INTEGER
+    primary_key: false
+    nullable: false
+  - name: payment_value
+    type: REAL
+    primary_key: false
+    nullable: false
+  relationships:
+  - from_column: order_id
+    to_table: orders
+    to_column: order_id
+  sample_values:
+    payment_type:
+    - credit_card
+    - boleto
+    - voucher
+    - debit_card
+- table_name: order_reviews
+  row_count: 516
+  columns:
+  - name: review_id
+    type: TEXT
+    primary_key: true
+    nullable: false
+  - name: order_id
+    type: TEXT
+    primary_key: true
+    nullable: false
+  - name: review_score
+    type: INTEGER
+    primary_key: false
+    nullable: false
+  - name: review_comment_title
+    type: TEXT
+    primary_key: false
+    nullable: true
+  - name: review_comment_message
+    type: TEXT
+    primary_key: false
+    nullable: true
+  - name: review_creation_date
+    type: TEXT
+    primary_key: false
+    nullable: true
+  - name: review_answer_timestamp
+    type: TEXT
+    primary_key: false
+    nullable: true
+  relationships:
+  - from_column: order_id
+    to_table: orders
+    to_column: order_id
+  sample_values: {}
+- table_name: orders
+  row_count: 500
+  columns:
+  - name: order_id
+    type: TEXT
+    primary_key: true
+    nullable: true
+  - name: customer_id
+    type: TEXT
+    primary_key: false
+    nullable: false
+  - name: order_status
+    type: TEXT
+    primary_key: false
+    nullable: false
+  - name: order_purchase_timestamp
+    type: TEXT
+    primary_key: false
+    nullable: false
+  - name: order_approved_at
+    type: TEXT
+    primary_key: false
+    nullable: true
+  - name: order_delivered_carrier_date
+    type: TEXT
+    primary_key: false
+    nullable: true
+  - name: order_delivered_customer_date
+    type: TEXT
+    primary_key: false
+    nullable: true
+  - name: order_estimated_delivery_date
+    type: TEXT
+    primary_key: false
+    nullable: false
+  relationships:
+  - from_column: customer_id
+    to_table: customers
+    to_column: customer_id
+  sample_values:
+    order_status:
+    - delivered
+    - shipped
+    - unavailable
+    - canceled
+    - processing
+- table_name: products
+  row_count: 487
+  columns:
+  - name: product_id
+    type: TEXT
+    primary_key: true
+    nullable: true
+  - name: product_category_name
+    type: TEXT
+    primary_key: false
+    nullable: true
+  - name: product_name_lenght
+    type: REAL
+    primary_key: false
+    nullable: true
+  - name: product_description_lenght
+    type: REAL
+    primary_key: false
+    nullable: true
+  - name: product_photos_qty
+    type: REAL
+    primary_key: false
+    nullable: true
+  - name: product_weight_g
+    type: REAL
+    primary_key: false
+    nullable: true
+  - name: product_length_cm
+    type: REAL
+    primary_key: false
+    nullable: true
+  - name: product_height_cm
+    type: REAL
+    primary_key: false
+    nullable: true
+  - name: product_width_cm
+    type: REAL
+    primary_key: false
+    nullable: true
+  relationships: []
+  sample_values:
+    product_category_name:
+    - cama_mesa_banho
+    - esporte_lazer
+    - moveis_decoracao
+    - relogios_presentes
+    - utilidades_domesticas
+- table_name: sellers
+  row_count: 281
+  columns:
+  - name: seller_id
+    type: TEXT
+    primary_key: true
+    nullable: true
+  - name: seller_zip_code_prefix
+    type: TEXT
+    primary_key: false
+    nullable: true
+  - name: seller_city
+    type: TEXT
+    primary_key: false
+    nullable: true
+  - name: seller_state
+    type: TEXT
+    primary_key: false
+    nullable: true
+  relationships: []
+  sample_values:
+    seller_city:
+    - sao paulo
+    - ibitinga
+    - curitiba
+    - belo horizonte
+    - sao bernardo do campo
+    seller_state:
+    - SP
+    - MG
+    - PR
+    - SC
+    - RJ

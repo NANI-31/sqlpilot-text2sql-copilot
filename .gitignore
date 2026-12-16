@@ -1,0 +1,29 @@
+# Python & artifacts
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+server/.venv/
+.pytest_cache/
+*.log
+
+# Environment files
+.env
+.env.*
+!.env.example
+server/.env
+server/.env.*
+!server/.env.example
+client/.env
+client/.env.*
+
+# Node / Client
+client/node_modules/
+client/dist/
+.vite/
+
+# OS / Editor / Notebooks
+.DS_Store
+Thumbs.db
+.ipynb_checkpoints/

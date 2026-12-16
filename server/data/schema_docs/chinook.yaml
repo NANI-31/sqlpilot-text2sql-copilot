@@ -1,0 +1,442 @@
+database_id: chinook
+description: Chinook digital media store database containing artists, albums, tracks,
+  genres, media types, playlists, employees, customers, invoices, and invoice line
+  items.
+table_count: 11
+tables:
+- table_name: Album
+  row_count: 347
+  columns:
+  - name: AlbumId
+    type: INTEGER
+    primary_key: true
+    nullable: false
+  - name: Title
+    type: NVARCHAR(160)
+    primary_key: false
+    nullable: false
+  - name: ArtistId
+    type: INTEGER
+    primary_key: false
+    nullable: false
+  relationships:
+  - from_column: ArtistId
+    to_table: Artist
+    to_column: ArtistId
+  sample_values: {}
+- table_name: Artist
+  row_count: 275
+  columns:
+  - name: ArtistId
+    type: INTEGER
+    primary_key: true
+    nullable: false
+  - name: Name
+    type: NVARCHAR(120)
+    primary_key: false
+    nullable: true
+  relationships: []
+  sample_values: {}
+- table_name: Customer
+  row_count: 59
+  columns:
+  - name: CustomerId
+    type: INTEGER
+    primary_key: true
+    nullable: false
+  - name: FirstName
+    type: NVARCHAR(40)
+    primary_key: false
+    nullable: false
+  - name: LastName
+    type: NVARCHAR(20)
+    primary_key: false
+    nullable: false
+  - name: Company
+    type: NVARCHAR(80)
+    primary_key: false
+    nullable: true
+  - name: Address
+    type: NVARCHAR(70)
+    primary_key: false
+    nullable: true
+  - name: City
+    type: NVARCHAR(40)
+    primary_key: false
+    nullable: true
+  - name: State
+    type: NVARCHAR(40)
+    primary_key: false
+    nullable: true
+  - name: Country
+    type: NVARCHAR(40)
+    primary_key: false
+    nullable: true
+  - name: PostalCode
+    type: NVARCHAR(10)
+    primary_key: false
+    nullable: true
+  - name: Phone
+    type: NVARCHAR(24)
+    primary_key: false
+    nullable: true
+  - name: Fax
+    type: NVARCHAR(24)
+    primary_key: false
+    nullable: true
+  - name: Email
+    type: NVARCHAR(60)
+    primary_key: false
+    nullable: false
+  - name: SupportRepId
+    type: INTEGER
+    primary_key: false
+    nullable: true
+  relationships:
+  - from_column: SupportRepId
+    to_table: Employee
+    to_column: EmployeeId
+  sample_values:
+    FirstName:
+    - Frank
+    - Mark
+    - Aaron
+    - Alexandre
+    - Astrid
+    LastName:
+    - Almeida
+    - Barnett
+    - Bernard
+    - Brooks
+    - Brown
+    Company:
+    - Apple Inc.
+    - Banco do Brasil S.A.
+    - Embraer - Empresa Brasileira de Aeronáutica S.A.
+    - Google Inc.
+    - JetBrains s.r.o.
+    City:
+    - Berlin
+    - London
+    - Mountain View
+    - Paris
+    - Prague
+    State:
+    - CA
+    - SP
+    - 'ON'
+    - AB
+    - AZ
+    Country:
+    - USA
+    - Canada
+    - Brazil
+    - France
+    - Germany
+- table_name: Employee
+  row_count: 8
+  columns:
+  - name: EmployeeId
+    type: INTEGER
+    primary_key: true
+    nullable: false
+  - name: LastName
+    type: NVARCHAR(20)
+    primary_key: false
+    nullable: false
+  - name: FirstName
+    type: NVARCHAR(20)
+    primary_key: false
+    nullable: false
+  - name: Title
+    type: NVARCHAR(30)
+    primary_key: false
+    nullable: true
+  - name: ReportsTo
+    type: INTEGER
+    primary_key: false
+    nullable: true
+  - name: BirthDate
+    type: DATETIME
+    primary_key: false
+    nullable: true
+  - name: HireDate
+    type: DATETIME
+    primary_key: false
+    nullable: true
+  - name: Address
+    type: NVARCHAR(70)
+    primary_key: false
+    nullable: true
+  - name: City
+    type: NVARCHAR(40)
+    primary_key: false
+    nullable: true
+  - name: State
+    type: NVARCHAR(40)
+    primary_key: false
+    nullable: true
+  - name: Country
+    type: NVARCHAR(40)
+    primary_key: false
+    nullable: true
+  - name: PostalCode
+    type: NVARCHAR(10)
+    primary_key: false
+    nullable: true
+  - name: Phone
+    type: NVARCHAR(24)
+    primary_key: false
+    nullable: true
+  - name: Fax
+    type: NVARCHAR(24)
+    primary_key: false
+    nullable: true
+  - name: Email
+    type: NVARCHAR(60)
+    primary_key: false
+    nullable: true
+  relationships:
+  - from_column: ReportsTo
+    to_table: Employee
+    to_column: EmployeeId
+  sample_values:
+    LastName:
+    - Adams
+    - Callahan
+    - Edwards
+    - Johnson
+    - King
+    FirstName:
+    - Andrew
+    - Jane
+    - Laura
+    - Margaret
+    - Michael
+    City:
+    - Calgary
+    - Lethbridge
+    - Edmonton
+    State:
+    - AB
+    Country:
+    - Canada
+- table_name: Genre
+  row_count: 25
+  columns:
+  - name: GenreId
+    type: INTEGER
+    primary_key: true
+    nullable: false
+  - name: Name
+    type: NVARCHAR(120)
+    primary_key: false
+    nullable: true
+  relationships: []
+  sample_values:
+    Name:
+    - Alternative
+    - Alternative & Punk
+    - Blues
+    - Bossa Nova
+    - Classical
+- table_name: Invoice
+  row_count: 412
+  columns:
+  - name: InvoiceId
+    type: INTEGER
+    primary_key: true
+    nullable: false
+  - name: CustomerId
+    type: INTEGER
+    primary_key: false
+    nullable: false
+  - name: InvoiceDate
+    type: DATETIME
+    primary_key: false
+    nullable: false
+  - name: BillingAddress
+    type: NVARCHAR(70)
+    primary_key: false
+    nullable: true
+  - name: BillingCity
+    type: NVARCHAR(40)
+    primary_key: false
+    nullable: true
+  - name: BillingState
+    type: NVARCHAR(40)
+    primary_key: false
+    nullable: true
+  - name: BillingCountry
+    type: NVARCHAR(40)
+    primary_key: false
+    nullable: true
+  - name: BillingPostalCode
+    type: NVARCHAR(10)
+    primary_key: false
+    nullable: true
+  - name: Total
+    type: NUMERIC(10,2)
+    primary_key: false
+    nullable: false
+  relationships:
+  - from_column: CustomerId
+    to_table: Customer
+    to_column: CustomerId
+  sample_values:
+    BillingCity:
+    - Berlin
+    - London
+    - Mountain View
+    - Paris
+    - Prague
+    BillingState:
+    - CA
+    - SP
+    - 'ON'
+    - AB
+    - AZ
+    BillingCountry:
+    - USA
+    - Canada
+    - Brazil
+    - France
+    - Germany
+- table_name: InvoiceLine
+  row_count: 2240
+  columns:
+  - name: InvoiceLineId
+    type: INTEGER
+    primary_key: true
+    nullable: false
+  - name: InvoiceId
+    type: INTEGER
+    primary_key: false
+    nullable: false
+  - name: TrackId
+    type: INTEGER
+    primary_key: false
+    nullable: false
+  - name: UnitPrice
+    type: NUMERIC(10,2)
+    primary_key: false
+    nullable: false
+  - name: Quantity
+    type: INTEGER
+    primary_key: false
+    nullable: false
+  relationships:
+  - from_column: TrackId
+    to_table: Track
+    to_column: TrackId
+  - from_column: InvoiceId
+    to_table: Invoice
+    to_column: InvoiceId
+  sample_values: {}
+- table_name: MediaType
+  row_count: 5
+  columns:
+  - name: MediaTypeId
+    type: INTEGER
+    primary_key: true
+    nullable: false
+  - name: Name
+    type: NVARCHAR(120)
+    primary_key: false
+    nullable: true
+  relationships: []
+  sample_values:
+    Name:
+    - AAC audio file
+    - MPEG audio file
+    - Protected AAC audio file
+    - Protected MPEG-4 video file
+    - Purchased AAC audio file
+- table_name: Playlist
+  row_count: 18
+  columns:
+  - name: PlaylistId
+    type: INTEGER
+    primary_key: true
+    nullable: false
+  - name: Name
+    type: NVARCHAR(120)
+    primary_key: false
+    nullable: true
+  relationships: []
+  sample_values:
+    Name:
+    - Audiobooks
+    - Movies
+    - Music
+    - TV Shows
+    - 90’s Music
+- table_name: PlaylistTrack
+  row_count: 8715
+  columns:
+  - name: PlaylistId
+    type: INTEGER
+    primary_key: true
+    nullable: false
+  - name: TrackId
+    type: INTEGER
+    primary_key: true
+    nullable: false
+  relationships:
+  - from_column: TrackId
+    to_table: Track
+    to_column: TrackId
+  - from_column: PlaylistId
+    to_table: Playlist
+    to_column: PlaylistId
+  sample_values: {}
+- table_name: Track
+  row_count: 3503
+  columns:
+  - name: TrackId
+    type: INTEGER
+    primary_key: true
+    nullable: false
+  - name: Name
+    type: NVARCHAR(200)
+    primary_key: false
+    nullable: false
+  - name: AlbumId
+    type: INTEGER
+    primary_key: false
+    nullable: true
+  - name: MediaTypeId
+    type: INTEGER
+    primary_key: false
+    nullable: false
+  - name: GenreId
+    type: INTEGER
+    primary_key: false
+    nullable: true
+  - name: Composer
+    type: NVARCHAR(220)
+    primary_key: false
+    nullable: true
+  - name: Milliseconds
+    type: INTEGER
+    primary_key: false
+    nullable: false
+  - name: Bytes
+    type: INTEGER
+    primary_key: false
+    nullable: true
+  - name: UnitPrice
+    type: NUMERIC(10,2)
+    primary_key: false
+    nullable: false
+  relationships:
+  - from_column: MediaTypeId
+    to_table: MediaType
+    to_column: MediaTypeId
+  - from_column: GenreId
+    to_table: Genre
+    to_column: GenreId
+  - from_column: AlbumId
+    to_table: Album
+    to_column: AlbumId
+  sample_values: {}

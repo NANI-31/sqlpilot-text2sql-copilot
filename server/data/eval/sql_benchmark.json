@@ -1,0 +1,162 @@
+[
+  {
+    "id": "ch_01",
+    "database_id": "chinook",
+    "difficulty": "join",
+    "category": "revenue_by_genre",
+    "question": "Which music genres generated the highest total invoice revenue and how many tracks were sold in each?",
+    "ground_truth_sql": "SELECT g.Name AS genre, COUNT(il.InvoiceLineId) AS tracks_sold, ROUND(SUM(il.UnitPrice * il.Quantity), 2) AS total_revenue FROM Genre g JOIN Track t ON g.GenreId = t.GenreId JOIN InvoiceLine il ON t.TrackId = il.TrackId GROUP BY g.GenreId, g.Name ORDER BY total_revenue DESC LIMIT 15"
+  },
+  {
+    "id": "ch_02",
+    "database_id": "chinook",
+    "difficulty": "join",
+    "category": "top_artists",
+    "question": "Who are the top 10 artists by total track sales revenue?",
+    "ground_truth_sql": "SELECT ar.Name AS artist_name, COUNT(il.InvoiceLineId) AS units_sold, ROUND(SUM(il.UnitPrice * il.Quantity), 2) AS total_revenue FROM Artist ar JOIN Album al ON ar.ArtistId = al.ArtistId JOIN Track t ON al.AlbumId = t.AlbumId JOIN InvoiceLine il ON t.TrackId = il.TrackId GROUP BY ar.ArtistId, ar.Name ORDER BY total_revenue DESC LIMIT 10"
+  },
+  {
+    "id": "ch_03",
+    "database_id": "chinook",
+    "difficulty": "window",
+    "category": "country_ranking",
+    "question": "Rank billing countries by total invoice revenue and show each country's percentage share of global revenue.",
+    "ground_truth_sql": "SELECT BillingCountry AS country, COUNT(InvoiceId) AS invoice_count, ROUND(SUM(Total), 2) AS total_revenue, ROUND(100.0 * SUM(Total) / SUM(SUM(Total)) OVER (), 2) AS revenue_share_pct, RANK() OVER (ORDER BY SUM(Total) DESC) AS revenue_rank FROM Invoice GROUP BY BillingCountry ORDER BY total_revenue DESC"
+  },
+  {
+    "id": "ch_04",
+    "database_id": "chinook",
+    "difficulty": "cte",
+    "category": "sales_rep_performance",
+    "question": "How much total revenue and how many unique customers does each support representative manage?",
+    "ground_truth_sql": "WITH rep_sales AS (SELECT e.EmployeeId, e.FirstName || ' ' || e.LastName AS rep_name, e.Title, COUNT(DISTINCT c.CustomerId) AS customer_count, COUNT(i.InvoiceId) AS invoice_count, ROUND(SUM(i.Total), 2) AS total_revenue FROM Employee e LEFT JOIN Customer c ON e.EmployeeId = c.SupportRepId LEFT JOIN Invoice i ON c.CustomerId = i.CustomerId GROUP BY e.EmployeeId, rep_name, e.Title) SELECT rep_name, Title, customer_count, invoice_count, COALESCE(total_revenue, 0.0) AS total_revenue FROM rep_sales WHERE customer_count > 0 ORDER BY total_revenue DESC"
+  },
+  {
+    "id": "ch_05",
+    "database_id": "chinook",
+    "difficulty": "cte_window",
+    "category": "customer_lifetime_value",
+    "question": "Who are the top 15 customers by lifetime spend and how do they rank within their country?",
+    "ground_truth_sql": "WITH cust_spend AS (SELECT c.CustomerId, c.FirstName || ' ' || c.LastName AS customer_name, c.Country, COUNT(i.InvoiceId) AS invoice_count, ROUND(SUM(i.Total), 2) AS lifetime_spend FROM Customer c JOIN Invoice i ON c.CustomerId = i.CustomerId GROUP BY c.CustomerId, customer_name, c.Country) SELECT customer_name, Country, invoice_count, lifetime_spend, DENSE_RANK() OVER (PARTITION BY Country ORDER BY lifetime_spend DESC) AS country_rank FROM cust_spend ORDER BY lifetime_spend DESC LIMIT 15"
+  },
+  {
+    "id": "ch_06",
+    "database_id": "chinook",
+    "difficulty": "cte",
+    "category": "monthly_revenue_trend",
+    "question": "What is the annual revenue and year-over-year invoice count across all years in Chinook?",
+    "ground_truth_sql": "WITH yearly AS (SELECT strftime('%Y', InvoiceDate) AS sales_year, COUNT(InvoiceId) AS invoice_count, ROUND(SUM(Total), 2) AS annual_revenue, ROUND(AVG(Total), 2) AS avg_invoice_value FROM Invoice GROUP BY sales_year) SELECT sales_year, invoice_count, annual_revenue, avg_invoice_value, ROUND(SUM(annual_revenue) OVER (ORDER BY sales_year), 2) AS cumulative_revenue FROM yearly ORDER BY sales_year"
+  },
+  {
+    "id": "ch_07",
+    "database_id": "chinook",
+    "difficulty": "join",
+    "category": "media_type_mix",
+    "question": "What is the track catalog size, average duration in minutes, and total sales revenue by media type?",
+    "ground_truth_sql": "SELECT mt.Name AS media_type, COUNT(DISTINCT t.TrackId) AS catalog_tracks, ROUND(AVG(t.Milliseconds) / 60000.0, 2) AS avg_minutes, COALESCE(ROUND(SUM(il.UnitPrice * il.Quantity), 2), 0.0) AS total_revenue FROM MediaType mt LEFT JOIN Track t ON mt.MediaTypeId = t.MediaTypeId LEFT JOIN InvoiceLine il ON t.TrackId = il.TrackId GROUP BY mt.MediaTypeId, mt.Name ORDER BY total_revenue DESC"
+  },
+  {
+    "id": "ch_08",
+    "database_id": "chinook",
+    "difficulty": "cte_window",
+    "category": "album_efficiency",
+    "question": "Which albums have the highest total sales revenue and how many tracks from each album were purchased?",
+    "ground_truth_sql": "WITH album_sales AS (SELECT al.AlbumId, al.Title AS album_title, ar.Name AS artist_name, COUNT(il.InvoiceLineId) AS lines_sold, ROUND(SUM(il.UnitPrice * il.Quantity), 2) AS album_revenue FROM Album al JOIN Artist ar ON al.ArtistId = ar.ArtistId JOIN Track t ON al.AlbumId = t.AlbumId JOIN InvoiceLine il ON t.TrackId = il.TrackId GROUP BY al.AlbumId, al.Title, ar.Name) SELECT album_title, artist_name, lines_sold, album_revenue, RANK() OVER (ORDER BY album_revenue DESC) AS revenue_rank FROM album_sales ORDER BY album_revenue DESC LIMIT 15"
+  },
+  {
+    "id": "ch_09",
+    "database_id": "chinook",
+    "difficulty": "join",
+    "category": "playlist_coverage",
+    "question": "How many tracks and distinct genres are included in each playlist?",
+    "ground_truth_sql": "SELECT p.Name AS playlist_name, COUNT(pt.TrackId) AS track_count, COUNT(DISTINCT t.GenreId) AS distinct_genres, ROUND(SUM(t.Milliseconds) / 3600000.0, 2) AS total_hours FROM Playlist p LEFT JOIN PlaylistTrack pt ON p.PlaylistId = pt.PlaylistId LEFT JOIN Track t ON pt.TrackId = t.TrackId GROUP BY p.PlaylistId, p.Name ORDER BY track_count DESC"
+  },
+  {
+    "id": "ch_10",
+    "database_id": "chinook",
+    "difficulty": "cte_window",
+    "category": "top_genre_per_country",
+    "question": "For the top billing countries, which single genre generated the highest revenue in each country?",
+    "ground_truth_sql": "WITH country_genre AS (SELECT i.BillingCountry AS country, g.Name AS genre, ROUND(SUM(il.UnitPrice * il.Quantity), 2) AS revenue, ROW_NUMBER() OVER (PARTITION BY i.BillingCountry ORDER BY SUM(il.UnitPrice * il.Quantity) DESC, g.Name ASC) AS rn FROM Invoice i JOIN InvoiceLine il ON i.InvoiceId = il.InvoiceId JOIN Track t ON il.TrackId = t.TrackId JOIN Genre g ON t.GenreId = g.GenreId GROUP BY i.BillingCountry, g.Name) SELECT country, genre AS top_genre, revenue FROM country_genre WHERE rn = 1 ORDER BY revenue DESC LIMIT 15"
+  },
+  {
+    "id": "ol_01",
+    "database_id": "olist_demo",
+    "difficulty": "join",
+    "category": "category_revenue",
+    "question": "Which English product categories generated the highest total item revenue and freight cost in Olist?",
+    "ground_truth_sql": "SELECT COALESCE(ct.product_category_name_english, p.product_category_name, 'unknown') AS category_english, COUNT(oi.order_item_id) AS item_count, ROUND(SUM(oi.price), 2) AS total_price, ROUND(SUM(oi.freight_value), 2) AS total_freight, ROUND(AVG(oi.price), 2) AS avg_item_price FROM order_items oi JOIN products p ON oi.product_id = p.product_id LEFT JOIN category_translation ct ON p.product_category_name = ct.product_category_name GROUP BY category_english ORDER BY total_price DESC LIMIT 15"
+  },
+  {
+    "id": "ol_02",
+    "database_id": "olist_demo",
+    "difficulty": "cte",
+    "category": "sla_delivery_by_state",
+    "question": "What is the average delivery time in days and late delivery rate by customer state for delivered orders?",
+    "ground_truth_sql": "WITH delivered AS (SELECT o.order_id, c.customer_state, julianday(o.order_delivered_customer_date) - julianday(o.order_purchase_timestamp) AS delivery_days, CASE WHEN o.order_delivered_customer_date > o.order_estimated_delivery_date THEN 1 ELSE 0 END AS is_late FROM orders o JOIN customers c ON o.customer_id = c.customer_id WHERE o.order_status = 'delivered' AND o.order_delivered_customer_date IS NOT NULL) SELECT customer_state, COUNT(order_id) AS delivered_orders, ROUND(AVG(delivery_days), 2) AS avg_delivery_days, ROUND(100.0 * AVG(is_late), 2) AS late_rate_pct FROM delivered GROUP BY customer_state ORDER BY delivered_orders DESC LIMIT 15"
+  },
+  {
+    "id": "ol_03",
+    "database_id": "olist_demo",
+    "difficulty": "join",
+    "category": "payment_methods",
+    "question": "How do payment types compare by transaction count, total payment value, and average installments?",
+    "ground_truth_sql": "SELECT payment_type, COUNT(*) AS payment_count, ROUND(SUM(payment_value), 2) AS total_payment_value, ROUND(AVG(payment_value), 2) AS avg_payment_value, ROUND(AVG(payment_installments), 2) AS avg_installments FROM order_payments GROUP BY payment_type ORDER BY total_payment_value DESC"
+  },
+  {
+    "id": "ol_04",
+    "database_id": "olist_demo",
+    "difficulty": "cte_window",
+    "category": "top_sellers_ranked",
+    "question": "Who are the top 15 sellers by gross merchandise value (GMV) and how do they rank within their state?",
+    "ground_truth_sql": "WITH seller_gmv AS (SELECT s.seller_id, s.seller_city, s.seller_state, COUNT(DISTINCT oi.order_id) AS order_count, COUNT(*) AS items_sold, ROUND(SUM(oi.price), 2) AS gmv, ROUND(SUM(oi.freight_value), 2) AS total_freight FROM sellers s JOIN order_items oi ON s.seller_id = oi.seller_id GROUP BY s.seller_id, s.seller_city, s.seller_state) SELECT seller_id, seller_city, seller_state, order_count, items_sold, gmv, DENSE_RANK() OVER (PARTITION BY seller_state ORDER BY gmv DESC) AS state_rank FROM seller_gmv ORDER BY gmv DESC LIMIT 15"
+  },
+  {
+    "id": "ol_05",
+    "database_id": "olist_demo",
+    "difficulty": "join",
+    "category": "review_score_vs_delay",
+    "question": "How does average delivery delay in days vary across customer review scores from 1 to 5?",
+    "ground_truth_sql": "SELECT r.review_score, COUNT(DISTINCT o.order_id) AS order_count, ROUND(AVG(julianday(o.order_delivered_customer_date) - julianday(o.order_purchase_timestamp)), 2) AS avg_delivery_days, ROUND(AVG(julianday(o.order_delivered_customer_date) - julianday(o.order_estimated_delivery_date)), 2) AS avg_vs_estimate_days FROM order_reviews r JOIN orders o ON r.order_id = o.order_id WHERE o.order_delivered_customer_date IS NOT NULL GROUP BY r.review_score ORDER BY r.review_score ASC"
+  },
+  {
+    "id": "ol_06",
+    "database_id": "olist_demo",
+    "difficulty": "cte",
+    "category": "order_status_breakdown",
+    "question": "What is the order count, total payment value, and share of orders across each order status?",
+    "ground_truth_sql": "WITH status_agg AS (SELECT o.order_status, COUNT(DISTINCT o.order_id) AS order_count, COALESCE(ROUND(SUM(op.payment_value), 2), 0.0) AS total_payment_value FROM orders o LEFT JOIN order_payments op ON o.order_id = op.order_id GROUP BY o.order_status) SELECT order_status, order_count, total_payment_value, ROUND(100.0 * order_count / SUM(order_count) OVER (), 2) AS order_share_pct FROM status_agg ORDER BY order_count DESC"
+  },
+  {
+    "id": "ol_07",
+    "database_id": "olist_demo",
+    "difficulty": "cte_window",
+    "category": "monthly_gmv_trend",
+    "question": "What is the monthly order volume, GMV, and running cumulative GMV in Olist?",
+    "ground_truth_sql": "WITH monthly AS (SELECT strftime('%Y-%m', o.order_purchase_timestamp) AS order_month, COUNT(DISTINCT o.order_id) AS order_count, ROUND(SUM(oi.price), 2) AS monthly_gmv FROM orders o JOIN order_items oi ON o.order_id = oi.order_id GROUP BY order_month) SELECT order_month, order_count, monthly_gmv, ROUND(SUM(monthly_gmv) OVER (ORDER BY order_month), 2) AS cumulative_gmv FROM monthly ORDER BY order_month"
+  },
+  {
+    "id": "ol_08",
+    "database_id": "olist_demo",
+    "difficulty": "join",
+    "category": "freight_ratio_by_category",
+    "question": "Which product categories have the highest freight-to-price ratio among categories with at least 5 items?",
+    "ground_truth_sql": "SELECT COALESCE(ct.product_category_name_english, p.product_category_name, 'unknown') AS category_english, COUNT(*) AS item_count, ROUND(SUM(oi.price), 2) AS total_price, ROUND(SUM(oi.freight_value), 2) AS total_freight, ROUND(100.0 * SUM(oi.freight_value) / NULLIF(SUM(oi.price), 0), 2) AS freight_to_price_pct FROM order_items oi JOIN products p ON oi.product_id = p.product_id LEFT JOIN category_translation ct ON p.product_category_name = ct.product_category_name GROUP BY category_english HAVING COUNT(*) >= 5 ORDER BY freight_to_price_pct DESC LIMIT 15"
+  },
+  {
+    "id": "ol_09",
+    "database_id": "olist_demo",
+    "difficulty": "cte",
+    "category": "repeat_customer_cohort",
+    "question": "How do repeat customers compare to one-time customers in order count and total spend?",
+    "ground_truth_sql": "WITH customer_orders AS (SELECT c.customer_unique_id, COUNT(DISTINCT o.order_id) AS orders_placed, COALESCE(SUM(op.payment_value), 0.0) AS total_spend FROM customers c JOIN orders o ON c.customer_id = o.customer_id LEFT JOIN order_payments op ON o.order_id = op.order_id GROUP BY c.customer_unique_id) SELECT CASE WHEN orders_placed > 1 THEN 'repeat_buyer' ELSE 'one_time_buyer' END AS buyer_segment, COUNT(*) AS unique_customers, SUM(orders_placed) AS total_orders, ROUND(AVG(total_spend), 2) AS avg_customer_spend, ROUND(SUM(total_spend), 2) AS segment_revenue FROM customer_orders GROUP BY buyer_segment ORDER BY segment_revenue DESC"
+  },
+  {
+    "id": "ol_10",
+    "database_id": "olist_demo",
+    "difficulty": "join",
+    "category": "seller_customer_cross_state",
+    "question": "Which top customer states generate the most orders and highest average order payment value?",
+    "ground_truth_sql": "SELECT c.customer_state, COUNT(DISTINCT o.order_id) AS order_count, ROUND(SUM(op.payment_value), 2) AS total_payment_value, ROUND(AVG(op.payment_value), 2) AS avg_payment_value, ROUND(AVG(r.review_score), 2) AS avg_review_score FROM customers c JOIN orders o ON c.customer_id = o.customer_id LEFT JOIN order_payments op ON o.order_id = op.order_id LEFT JOIN order_reviews r ON o.order_id = r.order_id GROUP BY c.customer_state ORDER BY total_payment_value DESC LIMIT 15"
+  }
+]
