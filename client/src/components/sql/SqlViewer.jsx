@@ -71,7 +71,7 @@ export default function SqlViewer({
               variant="accent"
               className="font-mono normal-case"
             >
-              {item.table_name} ({Number(item.score).toFixed(2)})
+              {item.table_name}
             </Badge>
           ))}
         </div>

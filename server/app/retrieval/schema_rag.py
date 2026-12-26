@@ -1,4 +1,4 @@
-"""Schema introspection, YAML documentation generator, and FAISS IndexFlatIP retriever."""
+"""Schema introspection, YAML documentation generator, and FAISS vector store retriever."""
 
 import json
 import sqlite3
@@ -6,8 +6,7 @@ from pathlib import Path
 from typing import Any
 
 import yaml
-from langchain_community.vectorstores import FAISS as LangChainFAISS
-from langchain_community.vectorstores.utils import DistanceStrategy
+from langchain_community.vectorstores import FAISS
 from langchain_core.documents import Document
 # from langchain_huggingface import HuggingFaceEmbeddings
 from langchain_openai import OpenAIEmbeddings
@@ -182,7 +181,7 @@ def _table_to_chunk_text(db_id: str, db_desc: str, table_doc: dict[str, Any]) ->
 
 
 class SchemaRAGIndex:
-    """LangChain FAISS IndexFlatIP retriever over structured database schema YAML chunks."""
+    """LangChain FAISS retriever over structured database schema YAML chunks."""
 
     def __init__(
         self,
@@ -197,7 +196,7 @@ class SchemaRAGIndex:
         self.schema_docs_dir = schema_docs_dir
         # self._embeddings: HuggingFaceEmbeddings | None = None
         self._embeddings: OpenAIEmbeddings | None = None
-        self._vectorstore: LangChainFAISS | None = None
+        self._vectorstore: FAISS | None = None
         self._chunks: list[dict[str, Any]] = []
 
     @property
@@ -240,10 +239,9 @@ class SchemaRAGIndex:
                 chunks.append(meta)
                 docs.append(Document(page_content=chunk_text, metadata=meta))
 
-        vectorstore = LangChainFAISS.from_documents(
-            docs,
-            self.embeddings,
-            distance_strategy=DistanceStrategy.MAX_INNER_PRODUCT,
+        vectorstore = FAISS.from_documents(
+            documents=docs,
+            embedding=self.embeddings,
         )
 
         self.index_path.parent.mkdir(parents=True, exist_ok=True)
@@ -266,12 +264,11 @@ class SchemaRAGIndex:
         if not self.index_path.exists() or not pkl_path.exists() or not self.metadata_path.exists():
             self.build_index(rebuild_yaml=True)
             return
-        self._vectorstore = LangChainFAISS.load_local(
+        self._vectorstore = FAISS.load_local(
             str(self.index_path.parent),
             self.embeddings,
             index_name=self.index_path.stem,
             allow_dangerous_deserialization=True,
-            distance_strategy=DistanceStrategy.MAX_INNER_PRODUCT,
         )
         with self.metadata_path.open("r", encoding="utf-8") as fh:
             self._chunks = json.load(fh)
@@ -281,21 +278,20 @@ class SchemaRAGIndex:
         self.ensure_loaded()
         assert self._vectorstore is not None
 
-        scored_hits = self._vectorstore.similarity_search_with_score(
-            query,
+        similarity_results = self._vectorstore.similarity_search(
+            query=query,
             k=top_k,
             filter={"database_id": database_id},
             fetch_k=max(len(self._chunks), 50),
         )
 
         results: list[dict[str, Any]] = []
-        for doc, score in scored_hits:
+        for doc in similarity_results:
             chunk = doc.metadata
             results.append(
                 {
                     "database_id": chunk["database_id"],
                     "table_name": chunk["table_name"],
-                    "score": round(float(score), 4),
                     "row_count": chunk["row_count"],
                     "columns": chunk["columns"],
                     "relationships": chunk["relationships"],
@@ -333,10 +329,10 @@ if __name__ == "__main__":
     print("Generated schema YAML docs:", {k: str(v) for k, v in written.items()})
     rag = SchemaRAGIndex()
     n_indexed = rag.build_index(rebuild_yaml=False)
-    print(f"Built FAISS IndexFlatIP ({EMBEDDING_MODEL_NAME}) with {n_indexed} table chunks -> {FAISS_INDEX_PATH}")
+    print(f"Built FAISS index ({EMBEDDING_MODEL_NAME}) with {n_indexed} table chunks -> {FAISS_INDEX_PATH}")
     for db_id, sample_q in [
         ("chinook", "Which rock artists generated the highest invoice revenue?"),
         ("olist_demo", "Which product categories have the longest delivery delays and lowest review scores?"),
     ]:
         hits = rag.retrieve(sample_q, database_id=db_id, top_k=4)
-        print(f"Top hits for {db_id}:", [(h["table_name"], h["score"]) for h in hits])
+        print(f"Top hits for {db_id}:", [h["table_name"] for h in hits])

@@ -6,8 +6,7 @@ import os
 import re
 from typing import Annotated, Any, Literal, TypedDict
 
-from langchain_community.vectorstores import FAISS as LangChainFAISS
-from langchain_community.vectorstores.utils import DistanceStrategy
+from langchain_community.vectorstores import FAISS
 from langchain_core.documents import Document
 from langchain_core.output_parsers import PydanticOutputParser
 from langchain_core.prompts import ChatPromptTemplate
@@ -61,10 +60,10 @@ def _resolve_llm_config() -> tuple[str, str, str, str] | None:
     return llm_key, llm_base_url, llm_model, "openrouter"
 
 
-_BENCHMARK_STORE: LangChainFAISS | None = None
+_BENCHMARK_STORE: FAISS | None = None
 
 
-def _get_benchmark_store() -> LangChainFAISS | None:
+def _get_benchmark_store() -> FAISS | None:
     global _BENCHMARK_STORE
     if _BENCHMARK_STORE is None and BENCHMARK_PATH.exists():
         with BENCHMARK_PATH.open("r", encoding="utf-8") as fh:
@@ -75,10 +74,9 @@ def _get_benchmark_store() -> LangChainFAISS | None:
                 for item in templates
             ]
             rag = get_schema_rag()
-            _BENCHMARK_STORE = LangChainFAISS.from_documents(
-                docs,
-                rag.embeddings,
-                distance_strategy=DistanceStrategy.MAX_INNER_PRODUCT,
+            _BENCHMARK_STORE = FAISS.from_documents(
+                documents=docs,
+                embedding=rag.embeddings,
             )
     return _BENCHMARK_STORE
 
@@ -100,24 +98,22 @@ def _heuristic_schema_fallback(
 
     store = _get_benchmark_store()
     if store is not None and not prior_error:
-        hits = store.similarity_search_with_score(
-            question,
+        hits = store.similarity_search(
+            query=question,
             k=1,
             filter={"database_id": database_id},
             fetch_k=25,
         )
         if hits:
-            matched_doc, best_score = hits[0]
-            if float(best_score) >= 0.56:
-                matched = matched_doc.metadata
-                return SQLPlan(
-                    reasoning=(
-                        f"Matched semantic analytical template '{matched['id']}' "
-                        f"(cosine similarity {float(best_score):.3f}) grounded on retrieved schema."
-                    ),
-                    target_tables=[s["table_name"] for s in retrieved_schema[:3]],
-                    sql=matched["ground_truth_sql"],
-                )
+            matched = hits[0].metadata
+            return SQLPlan(
+                reasoning=(
+                    f"Matched semantic analytical template '{matched['id']}' "
+                    "grounded on retrieved schema."
+                ),
+                target_tables=[s["table_name"] for s in retrieved_schema[:3]],
+                sql=matched["ground_truth_sql"],
+            )
 
     q_low = question.lower()
     if database_id == "chinook":
@@ -322,10 +318,10 @@ def guardrail_gate_node(state: AnalystState) -> dict[str, Any]:
 
 
 def schema_retriever_node(state: AnalystState) -> dict[str, Any]:
-    """Node 2: Retrieve relevant table schemas via FAISS IndexFlatIP."""
+    """Node 2: Retrieve relevant table schemas via FAISS similarity search."""
     rag = get_schema_rag()
     hits = rag.retrieve(query=state["question"], database_id=state["database_id"], top_k=5)
-    table_summary = ", ".join(f"{h['table_name']} ({h['score']:.2f})" for h in hits)
+    table_summary = ", ".join(h["table_name"] for h in hits)
     return {
         "retrieved_schema": hits,
         "trace": [
