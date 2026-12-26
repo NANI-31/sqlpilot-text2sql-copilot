@@ -22,7 +22,7 @@ app/main.py (CORS + Settings + /health, /schemas/{db_id}, /presets, /ask-analyst
           └──► ask_analyst()         ──► graph/analyst_graph.py (LangGraph)
                  ├──► Node 1: guardrail_gate (graph/guardrails.py)
                  ├──► Node 2: schema_retriever (FAISS IndexFlatIP)
-                 ├──► Node 3: sql_planner_executor (Instructor / deterministic + tools/sql_sandbox.py)
+                 ├──► Node 3: sql_planner_executor (LCEL PydanticOutputParser / deterministic + tools/sql_sandbox.py)
                  └──► Node 4: analyst_synthesizer (services/analytics.py 1.5x IQR)
                               or abstention_handler (retry_count >= max_retries)
 ```
@@ -34,9 +34,9 @@ app/main.py (CORS + Settings + /health, /schemas/{db_id}, /presets, /ask-analyst
 | Order | File | Responsibility |
 | :---: | :--- | :--- |
 | 1 | `app/core/constants.py` | Shared runtime constants (`APP_NAME`, `ENVIRONMENT`, `DEFAULT_MAX_RETRIES`, `MAX_SQL_ROWS`, `SUPPORTED_DATABASES`, `GuardrailRisk`). |
-| 2 | `app/core/config.py` | `Settings` instance (`settings`) and centralized paths (`DATA_DIR`, `DATABASES_DIR`, `INDEX_DIR`, `REPORTS_DIR`). |
+| 2 | `app/core/config.py` | `Settings` instance (`settings`) and centralized paths (`DATA_DIR`, `DATABASES_DIR`, `INDEX_DIR`). |
 | 3 | `app/schemas/analyst.py` | Pydantic v2 models (`GuardrailResult`, `SQLPlan`, `AskAnalystRequest`, `AskAnalystResponse`). |
-| 4 | `app/retrieval/schema_rag.py` | SQLite schema introspection, YAML generator (`data/schema_docs/`), and `SchemaRAGIndex` (`all-MiniLM-L6-v2` + `IndexFlatIP`). |
+| 4 | `app/retrieval/schema_rag.py` | SQLite schema introspection, YAML generator (`data/schema_docs/`), and `SchemaRAGIndex` (`OpenAIEmbeddings` + `IndexFlatIP`). |
 | 5 | `app/graph/guardrails.py` | Prompt-injection screening and strict `SELECT`/`WITH` SQL allowlist validation (`LIMIT 500` enforcement). |
 | 6 | `app/tools/sql_sandbox.py` | Read-only SQLite URI (`?mode=ro`) + `PRAGMA query_only = ON` LangChain `@tool`. |
 | 7 | `app/services/analytics.py` | Pandas/NumPy `1.5 * IQR` statistical outlier detection and grounded executive summary synthesis. |
@@ -60,14 +60,12 @@ app/main.py (CORS + Settings + /health, /schemas/{db_id}, /presets, /ask-analyst
 
 ---
 
-## Verification & Local Run Commands
+## Build & Startup Commands
 
 ```rust
-# Run end-to-end verification suite (guardrails, retry/abstention, FAISS RAG, IQR, FastAPI TestClient)
-python -m evaluation.verify_system
-
-# Run 20-query execution accuracy & 10-payload security benchmark
-python -m evaluation.evaluate_sql
+# Rebuild SQLite databases & FAISS schema index
+python -m data.build_databases
+python -m app.retrieval.schema_rag
 
 # Start FastAPI server on http://127.0.0.1:8000
 uvicorn app.main:app --reload --port 8000

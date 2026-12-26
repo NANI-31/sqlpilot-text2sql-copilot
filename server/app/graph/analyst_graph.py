@@ -6,14 +6,13 @@ import os
 import re
 from typing import Annotated, Any, Literal, TypedDict
 
-import instructor
 from langchain_community.vectorstores import FAISS as LangChainFAISS
 from langchain_community.vectorstores.utils import DistanceStrategy
 from langchain_core.documents import Document
+from langchain_core.output_parsers import PydanticOutputParser
 from langchain_core.prompts import ChatPromptTemplate
-from langchain_core.runnables import RunnableLambda
+from langchain_openai import ChatOpenAI
 from langgraph.graph import END, START, StateGraph
-from openai import OpenAI
 
 from app.core.config import BENCHMARK_PATH
 from app.graph.guardrails import check_user_intent
@@ -52,27 +51,14 @@ class AnalystState(TypedDict, total=False):
     trace: Annotated[list[str], operator.add]
 
 
-def _get_llm_client() -> tuple[Any, str, str] | None:
-    """Return (instructor_client, model_name, provider) if an API key is configured."""
-    openrouter_key = os.getenv("OPENROUTER_API_KEY", "").strip()
-    openai_key = os.getenv("OPENAI_API_KEY", "").strip()
-    groq_key = os.getenv("GROQ_API_KEY", "").strip()
-    override_model = os.getenv("SQLPILOT_MODEL", "").strip()
-
-    if openai_key:
-        client = instructor.from_openai(OpenAI(api_key=openai_key))
-        return client, override_model or "gpt-4o-mini", "openai"
-    if openrouter_key:
-        client = instructor.from_openai(
-            OpenAI(api_key=openrouter_key, base_url="https://openrouter.ai/api/v1")
-        )
-        return client, override_model or "openai/gpt-4o-mini", "openrouter"
-    if groq_key:
-        client = instructor.from_openai(
-            OpenAI(api_key=groq_key, base_url="https://api.groq.com/openai/v1")
-        )
-        return client, override_model or "llama-3.3-70b-versatile", "groq"
-    return None
+def _resolve_llm_config() -> tuple[str, str, str, str] | None:
+    """Return (api_key, base_url, model_name, provider) from OpenRouter LLM environment variables."""
+    llm_key = os.getenv("LLM_API_KEY", "").strip()
+    if not llm_key:
+        return None
+    llm_base_url = os.getenv("LLM_BASE_URL", "https://openrouter.ai/api/v1").strip() or "https://openrouter.ai/api/v1"
+    llm_model = os.getenv("LLM_MODEL", "openai/gpt-4o-mini").strip() or "openai/gpt-4o-mini"
+    return llm_key, llm_base_url, llm_model, "openrouter"
 
 
 _BENCHMARK_STORE: LangChainFAISS | None = None
@@ -240,10 +226,10 @@ def _plan_sql_with_llm(
     prior_sql: str,
     prior_error: str,
 ) -> tuple[SQLPlan, str]:
-    """Use Instructor + OpenAI-compatible client if configured, otherwise deterministic fallback."""
-    llm_bundle = _get_llm_client()
+    """Use LCEL ChatOpenAI + PydanticOutputParser if configured, otherwise deterministic fallback."""
+    llm_bundle = _resolve_llm_config()
     if llm_bundle is not None:
-        client, model_name, provider = llm_bundle
+        api_key, base_url, model_name, provider = llm_bundle
         schema_context = "\n\n".join(item["chunk_text"] for item in retrieved_schema)
         retry_note = (
             f"\n\nPREVIOUS SQL FAILED:\nSQL: {prior_sql}\nERROR: {prior_error}\n"
@@ -251,6 +237,7 @@ def _plan_sql_with_llm(
             if prior_error
             else ""
         )
+        parser = PydanticOutputParser(pydantic_object=SQLPlan)
         prompt_template = ChatPromptTemplate.from_messages(
             [
                 ("system", "You are SQLPilot, a precise read-only SQLite business analyst."),
@@ -263,25 +250,21 @@ def _plan_sql_with_llm(
                     "1. Produce a single read-only SQLite SELECT or WITH query.\n"
                     "2. Never emit DDL/DML/PRAGMA or semicolons.\n"
                     "3. Use exact table and column names from the schema context.\n"
-                    "4. Include ORDER BY and LIMIT <= 500 when ranking or listing rows.",
+                    "4. Include ORDER BY and LIMIT <= 500 when ranking or listing rows.\n\n"
+                    "{format_instructions}",
                 ),
             ]
+        ).partial(format_instructions=parser.get_format_instructions())
+
+        llm = ChatOpenAI(
+            api_key=api_key,
+            base_url=base_url,
+            model=model_name,
+            temperature=0.0,
         )
 
-        def invoke_sql_planner(prompt_value: Any) -> SQLPlan:
-            messages = [
-                {"role": "system" if m.type == "system" else "user", "content": m.content}
-                for m in prompt_value.to_messages()
-            ]
-            return client.chat.completions.create(
-                model=model_name,
-                response_model=SQLPlan,
-                temperature=0.0,
-                messages=messages,
-            )
-
         try:
-            plan = (prompt_template | RunnableLambda(invoke_sql_planner)).invoke(
+            plan = (prompt_template | llm | parser).invoke(
                 {
                     "database_id": database_id,
                     "schema_context": schema_context,
@@ -289,7 +272,7 @@ def _plan_sql_with_llm(
                     "retry_note": retry_note,
                 }
             )
-            return plan, f"instructor_{provider}:{model_name}"
+            return plan, f"lcel_{provider}:{model_name}"
         except Exception as exc:
             fallback = _heuristic_schema_fallback(
                 question, database_id, retrieved_schema, prior_error=f"{prior_error} ({exc})"

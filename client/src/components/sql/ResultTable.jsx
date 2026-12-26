@@ -4,6 +4,19 @@ import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { cn } from '@/lib/cn';
 
+const MONETARY_COL_RE = /(revenue|gmv|freight|price|payment_value|total_payment|total_spend|lifetime_spend|spend|^total$)/i;
+
+function formatCellNumber(val, col) {
+  const isMoney = MONETARY_COL_RE.test(String(col || ''));
+  const formatted = Number.isInteger(val) && !isMoney
+    ? val.toLocaleString('en-IN')
+    : Number(val).toLocaleString('en-IN', {
+        minimumFractionDigits: isMoney ? 2 : 0,
+        maximumFractionDigits: isMoney ? 2 : 4,
+      });
+  return isMoney ? `₹${formatted}` : formatted;
+}
+
 export default function ResultTable({
   columns = [],
   rows = [],
@@ -90,9 +103,7 @@ export default function ResultTable({
                         {val === null || val === undefined
                           ? 'NULL'
                           : isNum
-                            ? Number.isInteger(val)
-                              ? val.toLocaleString()
-                              : val.toLocaleString(undefined, { maximumFractionDigits: 4 })
+                            ? formatCellNumber(val, col)
                             : String(val)}
                       </td>
                     );

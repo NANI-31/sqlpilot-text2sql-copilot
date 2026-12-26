@@ -3,6 +3,8 @@ import { Badge } from '@/components/ui/Badge';
 import { Card } from '@/components/ui/Card';
 import { cn } from '@/lib/cn';
 
+const MONETARY_COL_RE = /(revenue|gmv|freight|price|payment_value|total_payment|total_spend|lifetime_spend|spend|^total$)/i;
+
 export default function AnomalyBadge({ iqrReport }) {
   if (!iqrReport) return null;
 
@@ -50,8 +52,8 @@ export default function AnomalyBadge({ iqrReport }) {
                 </Badge>
               </div>
               <div className="mt-1.5 font-mono text-xs text-ink-muted">
-                {anom.column} = {Number(anom.value).toLocaleString()} (bounds [{anom.lower_bound},{' '}
-                {anom.upper_bound}])
+                {anom.column} = {MONETARY_COL_RE.test(anom.column) ? '₹' : ''}{Number(anom.value).toLocaleString('en-IN')} (bounds [{MONETARY_COL_RE.test(anom.column) ? '₹' : ''}{anom.lower_bound},{' '}
+                {MONETARY_COL_RE.test(anom.column) ? '₹' : ''}{anom.upper_bound}])
               </div>
             </div>
           ))}

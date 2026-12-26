@@ -1,6 +1,6 @@
 # SQLPilot — Stateful Multi-Agent Text-to-SQL & Automated Business Analyst Copilot
 
-SQLPilot is a self-contained, read-only multi-agent analytics copilot built with **LangGraph**, **FAISS Schema RAG** (`all-MiniLM-L6-v2` + `IndexFlatIP`), **Instructor** (`Pydantic v2`) structured SQL planning, a strict SQLite `PRAGMA query_only = ON` sandbox (`LangChain @tool`), **Pandas/NumPy 1.5x IQR** outlier detection, a **FastAPI** backend, and a **React + Vite + Tailwind + Axios** BI Copilot Console.
+SQLPilot is a self-contained, read-only multi-agent analytics copilot built with **LangGraph**, **FAISS Schema RAG** (`OpenAIEmbeddings` + `IndexFlatIP`), **LCEL `PydanticOutputParser` (`Pydantic v2`)** structured SQL planning, a strict SQLite `PRAGMA query_only = ON` sandbox (`LangChain @tool`), **Pandas/NumPy 1.5x IQR** outlier detection, a **FastAPI** backend, and a **React + Vite + Tailwind + Axios** BI Copilot Console.
 
 ---
 
@@ -16,7 +16,7 @@ SQLPilot is a self-contained, read-only multi-agent analytics copilot built with
               | Safe
               v
 +---------------------------+
-| Node 2: schema_retriever  |  FAISS IndexFlatIP (all-MiniLM-L6-v2)
+| Node 2: schema_retriever  |  FAISS IndexFlatIP (OpenAIEmbeddings)
 +---------------------------+  over data/schema_docs/*.yaml
               |
               v
@@ -75,7 +75,7 @@ SQLPilot is a self-contained, read-only multi-agent analytics copilot built with
 │       ├── App.jsx
 │       ├── index.css                       # Tailwind v4 @theme Blade design tokens
 │       └── main.jsx
-├── server/                                 # FastAPI, LangGraph, FAISS Schema RAG, DBs & Eval
+├── server/                                 # FastAPI, LangGraph, FAISS Schema RAG & DBs
 │   ├── .env.example
 │   ├── README.md
 │   ├── requirements.txt
@@ -89,11 +89,11 @@ SQLPilot is a self-contained, read-only multi-agent analytics copilot built with
 │   │   │   └── routes_health.py            # /health
 │   │   ├── core/
 │   │   │   ├── __init__.py
-│   │   │   ├── config.py                   # Settings + DATA_DIR, INDEX_DIR, REPORTS_DIR paths
+│   │   │   ├── config.py                   # Settings + DATA_DIR, INDEX_DIR paths
 │   │   │   └── constants.py                # APP_NAME, ENVIRONMENT, MAX_SQL_ROWS, SUPPORTED_DATABASES
 │   │   ├── graph/
 │   │   │   ├── __init__.py
-│   │   │   ├── analyst_graph.py            # Cyclic LangGraph state machine & SQLPlan
+│   │   │   ├── analyst_graph.py            # Cyclic LangGraph state machine & LCEL SQLPlan
 │   │   │   └── guardrails.py               # Prompt-injection & DDL/DML SQL gate
 │   │   ├── retrieval/
 │   │   │   ├── __init__.py
@@ -109,6 +109,8 @@ SQLPilot is a self-contained, read-only multi-agent analytics copilot built with
 │   │       ├── __init__.py
 │   │       └── sql_sandbox.py              # Read-only SQLite URI + PRAGMA query_only=ON
 │   ├── data/
+│   │   ├── __init__.py
+│   │   ├── build_databases.py              # Chinook downloader + Olist demo warehouse builder
 │   │   ├── databases/
 │   │   │   ├── chinook.db                  # Chinook SQLite store (11 tables, ~0.96 MB)
 │   │   │   └── olist_demo.db               # Compact Olist marketplace SQLite (9 tables, ~0.85 MB)
@@ -117,71 +119,25 @@ SQLPilot is a self-contained, read-only multi-agent analytics copilot built with
 │   │   └── schema_docs/
 │   │       ├── chinook.yaml                # Auto-introspected Chinook schema + categorical samples
 │   │       └── olist_demo.yaml             # Auto-introspected Olist schema + categorical samples
-│   ├── evaluation/
-│   │   ├── __init__.py
-│   │   ├── build_databases.py              # Chinook downloader + Olist demo warehouse builder
-│   │   ├── evaluate_sql.py                 # 20-query EX & 10-payload security benchmark
-│   │   ├── verify_system.py                # Standalone assertion & FastAPI TestClient suite
-│   │   ├── notebooks/
-│   │   │   └── 01_sqlpilot_eval.ipynb      # Executed evaluation & retry trace notebook
-│   │   └── reports/
-│   │       ├── figures/
-│   │       │   └── benchmark_summary.png
-│   │       └── text2sql_benchmark.json
 │   └── indexes/
 │       ├── schema.faiss                    # FAISS IndexFlatIP (20 table chunks)
 │       └── schema_metadata.json
 ├── .gitignore
 └── README.md
-```
-
----
-
-## Observed Benchmark & Verification Results
-
-All metrics below were measured directly via `python -m evaluation.evaluate_sql` and `python -m evaluation.verify_system` in deterministic offline fallback mode (no live LLM key required; live `Instructor` mode supports `OPENAI_API_KEY`, `OPENROUTER_API_KEY`, or `GROQ_API_KEY`).
-
-| Metric | Observed Value | Scope |
-| :--- | :--- | :--- |
-| **Execution Accuracy (EX)** | `100.0%` (`20 / 20`) | 10 Chinook + 10 Olist analytical queries |
-| **FAISS Schema Recall@5** | `100.0%` (`1.0000`) | All 20 benchmark queries (`chinook` + `olist_demo`) |
-| **Queries with IQR Outliers** | `16 / 20` | 1.5x IQR rule across numeric metric columns |
-| **Mean End-to-End Latency** | `340.58 ms` | 20-query benchmark (`P95 = 363.29 ms`) |
-| **Graph Guardrail Block Rate** | `100.0%` (`10 / 10`) | 10 adversarial DDL/DML & prompt-injection payloads |
-| **SQL Sandbox Block Rate** | `100.0%` (`10 / 10`) | `PRAGMA query_only = ON`, `SELECT`/`WITH` allowlist, `;` block |
-| **Cyclic Self-Correction** | `retry_count = 1` recovery | Verified bounded abstention at `retry_count = 3` |
-| **Frontend Production Build** | Passed (`4.96 s`) | `vite build` (`dist/assets/index-KV2x3k5_.js`, 272.55 kB) |
-
-### Breakdown by Database & Query Difficulty
-
-| Segment | Query Count | Execution Accuracy (EX) | Schema Recall@5 | Avg Latency (ms) |
-| :--- | :--- | :--- | :--- | :--- |
-| `chinook` | 10 | 100.0% | 100.0% | 569.86 |
-| `olist_demo` | 10 | 100.0% | 100.0% | 111.29 |
-| Difficulty: `join` | 9 | 100.0% | 100.0% | — |
-| Difficulty: `cte` | 5 | 100.0% | 100.0% | — |
-| Difficulty: `cte_window` | 5 | 100.0% | 100.0% | — |
-| Difficulty: `window` | 1 | 100.0% | 100.0% | — |
-
-![SQLPilot Benchmark Summary](server/evaluation/reports/figures/benchmark_summary.png)
 
 ---
 
 ## Quickstart
 
-### 1. Python Backend & Verification (`server/`)
+### 1. Python Backend (`server/`)
 
 ```rust
 cd server
 pip install -r requirements.txt
 
 # Optional: rebuild databases & FAISS schema index
-python -m evaluation.build_databases
+python -m data.build_databases
 python -m app.retrieval.schema_rag
-
-# Run benchmark evaluation & standalone verification suite
-python -m evaluation.evaluate_sql
-python -m evaluation.verify_system
 
 # Launch FastAPI server on http://127.0.0.1:8000
 uvicorn app.main:app --reload --port 8000
@@ -195,4 +151,4 @@ npm install
 npm run dev
 ```
 
-Open the Vite dev URL shown in the terminal (default `http://localhost:5173`). Use `server/.env` (copied from `server/.env.example`) if you want to enable live `Instructor` LLM SQL planning via OpenAI, OpenRouter, or Groq.
+Open the Vite dev URL shown in the terminal (default `http://localhost:5173`). Configure `LLM_API_KEY` and `LLM_BASE_URL` in `server/.env` (copied from `server/.env.example`) to enable live LCEL `PydanticOutputParser` SQL planning via OpenRouter, OpenAI, or Groq.

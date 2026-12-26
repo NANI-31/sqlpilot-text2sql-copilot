@@ -12,7 +12,7 @@ app = FastAPI(
     version=settings.app_version,
     description=(
         "Read-only multi-agent analytical copilot powered by LangGraph, FAISS Schema RAG, "
-        "Instructor SQL planning, SQLite query_only sandbox, and IQR outlier detection."
+        "LCEL PydanticOutputParser SQL planning, SQLite query_only sandbox, and IQR outlier detection."
     ),
 )
 

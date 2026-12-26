@@ -116,11 +116,19 @@ def detect_iqr_anomalies(
     }
 
 
-def _format_value(val: Any) -> str:
+_MONETARY_COL_RE = re.compile(
+    r"(revenue|gmv|freight|price|payment_value|total_payment|total_spend|lifetime_spend|spend|^total$)",
+    re.IGNORECASE,
+)
+
+
+def _format_value(val: Any, col_name: str = "") -> str:
     if isinstance(val, float):
-        return f"{val:,.2f}"
+        formatted = f"{val:,.2f}"
+        return f"₹{formatted}" if _MONETARY_COL_RE.search(col_name) else formatted
     if isinstance(val, int):
-        return f"{val:,}"
+        formatted = f"{val:,}"
+        return f"₹{formatted}" if _MONETARY_COL_RE.search(col_name) else formatted
     return str(val)
 
 
@@ -142,7 +150,7 @@ def synthesize_executive_summary(
     n_rows = len(rows)
     first_row = rows[0]
     highlights = ", ".join(
-        f"{col}={_format_value(first_row[col])}" for col in columns[:4] if col in first_row
+        f"{col}={_format_value(first_row[col], col)}" for col in columns[:4] if col in first_row
     )
 
     parts = [
@@ -154,18 +162,20 @@ def synthesize_executive_summary(
     if col_stats:
         first_metric = next(iter(col_stats))
         st = col_stats[first_metric]
+        prefix = "₹" if _MONETARY_COL_RE.search(first_metric) else ""
         parts.append(
-            f"`{first_metric}` spans {st['min']:,.2f} to {st['max']:,.2f} "
-            f"(median {st['median']:,.2f}, IQR {st['iqr']:,.2f})."
+            f"`{first_metric}` spans {prefix}{st['min']:,.2f} to {prefix}{st['max']:,.2f} "
+            f"(median {prefix}{st['median']:,.2f}, IQR {prefix}{st['iqr']:,.2f})."
         )
 
     if iqr_report.get("has_anomalies"):
         top_anom = iqr_report["anomalies"][0]
+        aprefix = "₹" if _MONETARY_COL_RE.search(top_anom["column"]) else ""
         parts.append(
             f"IQR Anomaly Alert: {iqr_report['anomaly_count']} statistical outlier(s) flagged; "
             f"most notable is `{top_anom['row_label']}` with `{top_anom['column']}` = "
-            f"{top_anom['value']:,.2f} ({top_anom['direction']} vs bounds "
-            f"[{top_anom['lower_bound']:,.2f}, {top_anom['upper_bound']:,.2f}])."
+            f"{aprefix}{top_anom['value']:,.2f} ({top_anom['direction']} vs bounds "
+            f"[{aprefix}{top_anom['lower_bound']:,.2f}, {aprefix}{top_anom['upper_bound']:,.2f}])."
         )
     else:
         parts.append(iqr_report.get("summary_note", ""))

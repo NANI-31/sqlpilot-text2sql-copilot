@@ -9,13 +9,16 @@ import yaml
 from langchain_community.vectorstores import FAISS as LangChainFAISS
 from langchain_community.vectorstores.utils import DistanceStrategy
 from langchain_core.documents import Document
-from langchain_huggingface import HuggingFaceEmbeddings
+# from langchain_huggingface import HuggingFaceEmbeddings
+from langchain_openai import OpenAIEmbeddings
 
 from app.core.config import (
     AVAILABLE_DATABASES,
     DATABASES_DIR,
     EMBEDDING_MODEL_NAME,
     FAISS_INDEX_PATH,
+    LLM_API_KEY,
+    LLM_BASE_URL,
     METADATA_PATH,
     SCHEMA_DOCS_DIR,
 )
@@ -192,16 +195,22 @@ class SchemaRAGIndex:
         self.index_path = index_path
         self.metadata_path = metadata_path
         self.schema_docs_dir = schema_docs_dir
-        self._embeddings: HuggingFaceEmbeddings | None = None
+        # self._embeddings: HuggingFaceEmbeddings | None = None
+        self._embeddings: OpenAIEmbeddings | None = None
         self._vectorstore: LangChainFAISS | None = None
         self._chunks: list[dict[str, Any]] = []
 
     @property
-    def embeddings(self) -> HuggingFaceEmbeddings:
+    def embeddings(self) -> OpenAIEmbeddings:
         if self._embeddings is None:
-            self._embeddings = HuggingFaceEmbeddings(
-                model_name=self.model_name,
-                encode_kwargs={"normalize_embeddings": True},
+            # self._embeddings = HuggingFaceEmbeddings(
+            #     model_name=self.model_name,
+            #     encode_kwargs={"normalize_embeddings": True},
+            # )
+            self._embeddings = OpenAIEmbeddings(
+                model=self.model_name,
+                api_key=LLM_API_KEY,
+                base_url=LLM_BASE_URL,
             )
         return self._embeddings
 

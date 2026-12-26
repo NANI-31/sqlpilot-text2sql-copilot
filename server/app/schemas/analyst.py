@@ -18,7 +18,7 @@ class GuardrailResult(BaseModel):
 
 
 class SQLPlan(BaseModel):
-    """Structured SQL generation plan produced by Instructor."""
+    """Structured SQL generation plan parsed via LCEL PydanticOutputParser."""
 
     reasoning: str = Field(..., description="Brief analytical plan and join strategy.")
     target_tables: list[str] = Field(default_factory=list, description="Tables referenced.")
