@@ -2,20 +2,19 @@
 
 import json
 import operator
-import os
 import re
-from typing import Annotated, Any, Literal, TypedDict
+from typing import Annotated, Any, TypedDict
 
 from langchain_community.vectorstores import FAISS
 from langchain_core.documents import Document
 from langchain_core.output_parsers import PydanticOutputParser
 from langchain_core.prompts import ChatPromptTemplate
 from langchain_openai import ChatOpenAI
-from langgraph.graph import END, START, StateGraph
+from langgraph.graph import END, StateGraph
 
-from app.core.config import BENCHMARK_PATH
+from app.core.config import BENCHMARK_PATH, get_llm_config
 from app.graph.guardrails import check_user_intent
-from app.retrieval.schema_rag import get_schema_rag
+from app.retrieval.schema_rag import get_embeddings, retrieve_schema
 from app.schemas.analyst import SQLPlan
 from app.services.analytics import detect_iqr_anomalies, synthesize_executive_summary
 from app.tools.sql_sandbox import run_readonly_sql_tool
@@ -50,22 +49,13 @@ class AnalystState(TypedDict, total=False):
     trace: Annotated[list[str], operator.add]
 
 
-def _resolve_llm_config() -> tuple[str, str, str, str] | None:
-    """Return (api_key, base_url, model_name, provider) from OpenRouter LLM environment variables."""
-    llm_key = os.getenv("LLM_API_KEY", "").strip()
-    if not llm_key:
-        return None
-    llm_base_url = os.getenv("LLM_BASE_URL", "https://openrouter.ai/api/v1").strip() or "https://openrouter.ai/api/v1"
-    llm_model = os.getenv("LLM_MODEL", "openai/gpt-4o-mini").strip() or "openai/gpt-4o-mini"
-    return llm_key, llm_base_url, llm_model, "openrouter"
-
-
-_BENCHMARK_STORE: FAISS | None = None
+_benchmark_store: FAISS | None = None
 
 
 def _get_benchmark_store() -> FAISS | None:
-    global _BENCHMARK_STORE
-    if _BENCHMARK_STORE is None and BENCHMARK_PATH.exists():
+    """Build and cache an in-memory FAISS store over benchmark templates for offline fallback."""
+    global _benchmark_store
+    if _benchmark_store is None and BENCHMARK_PATH.exists():
         with BENCHMARK_PATH.open("r", encoding="utf-8") as fh:
             templates = json.load(fh)
         if templates:
@@ -73,12 +63,8 @@ def _get_benchmark_store() -> FAISS | None:
                 Document(page_content=item["question"], metadata=item)
                 for item in templates
             ]
-            rag = get_schema_rag()
-            _BENCHMARK_STORE = FAISS.from_documents(
-                documents=docs,
-                embedding=rag.embeddings,
-            )
-    return _BENCHMARK_STORE
+            _benchmark_store = FAISS.from_documents(documents=docs, embedding=get_embeddings())
+    return _benchmark_store
 
 
 def _heuristic_schema_fallback(
@@ -223,62 +209,63 @@ def _plan_sql_with_llm(
     prior_error: str,
 ) -> tuple[SQLPlan, str]:
     """Use LCEL ChatOpenAI + PydanticOutputParser if configured, otherwise deterministic fallback."""
-    llm_bundle = _resolve_llm_config()
-    if llm_bundle is not None:
-        api_key, base_url, model_name, provider = llm_bundle
-        schema_context = "\n\n".join(item["chunk_text"] for item in retrieved_schema)
-        retry_note = (
-            f"\n\nPREVIOUS SQL FAILED:\nSQL: {prior_sql}\nERROR: {prior_error}\n"
-            "Fix the SQLite syntax, table names, or column names based strictly on the schema above."
-            if prior_error
-            else ""
-        )
-        parser = PydanticOutputParser(pydantic_object=SQLPlan)
-        prompt_template = ChatPromptTemplate.from_messages(
-            [
-                ("system", "You are SQLPilot, a precise read-only SQLite business analyst."),
-                (
-                    "human",
-                    "Target SQLite database: {database_id}\n"
-                    "Relevant schema context:\n{schema_context}\n\n"
-                    "User question: {question}{retry_note}\n\n"
-                    "Rules:\n"
-                    "1. Produce a single read-only SQLite SELECT or WITH query.\n"
-                    "2. Never emit DDL/DML/PRAGMA or semicolons.\n"
-                    "3. Use exact table and column names from the schema context.\n"
-                    "4. Include ORDER BY and LIMIT <= 500 when ranking or listing rows.\n\n"
-                    "{format_instructions}",
-                ),
-            ]
-        ).partial(format_instructions=parser.get_format_instructions())
-
-        llm = ChatOpenAI(
-            api_key=api_key,
-            base_url=base_url,
-            model=model_name,
-            temperature=0.0,
+    llm_cfg = get_llm_config()
+    if llm_cfg is None:
+        return (
+            _heuristic_schema_fallback(question, database_id, retrieved_schema, prior_error=prior_error),
+            "deterministic_fallback",
         )
 
-        try:
-            plan = (prompt_template | llm | parser).invoke(
-                {
-                    "database_id": database_id,
-                    "schema_context": schema_context,
-                    "question": question,
-                    "retry_note": retry_note,
-                }
-            )
-            return plan, f"lcel_{provider}:{model_name}"
-        except Exception as exc:
-            fallback = _heuristic_schema_fallback(
-                question, database_id, retrieved_schema, prior_error=f"{prior_error} ({exc})"
-            )
-            return fallback, "deterministic_fallback"
-
-    return (
-        _heuristic_schema_fallback(question, database_id, retrieved_schema, prior_error=prior_error),
-        "deterministic_fallback",
+    schema_context = "\n\n".join(item["chunk_text"] for item in retrieved_schema)
+    retry_note = (
+        f"\n\nPREVIOUS SQL FAILED:\nSQL: {prior_sql}\nERROR: {prior_error}\n"
+        "Fix the SQLite syntax, table names, or column names based strictly on the schema above."
+        if prior_error
+        else ""
     )
+
+    parser = PydanticOutputParser(pydantic_object=SQLPlan)
+    prompt = ChatPromptTemplate.from_messages(
+        [
+            ("system", "You are SQLPilot, a precise read-only SQLite business analyst."),
+            (
+                "human",
+                "Target SQLite database: {database_id}\n"
+                "Relevant schema context:\n{schema_context}\n\n"
+                "User question: {question}{retry_note}\n\n"
+                "Rules:\n"
+                "1. Produce a single read-only SQLite SELECT or WITH query.\n"
+                "2. Never emit DDL/DML/PRAGMA or semicolons.\n"
+                "3. Use exact table and column names from the schema context.\n"
+                "4. Include ORDER BY and LIMIT <= 500 when ranking or listing rows.\n\n"
+                "{format_instructions}",
+            ),
+        ]
+    ).partial(format_instructions=parser.get_format_instructions())
+
+    llm = ChatOpenAI(
+        api_key=llm_cfg["api_key"],
+        base_url=llm_cfg["base_url"],
+        model=llm_cfg["model"],
+        temperature=0.0,
+    )
+    chain = prompt | llm | parser
+
+    try:
+        plan = chain.invoke(
+            {
+                "database_id": database_id,
+                "schema_context": schema_context,
+                "question": question,
+                "retry_note": retry_note,
+            }
+        )
+        return plan, f"lcel_openrouter:{llm_cfg['model']}"
+    except Exception as exc:
+        fallback = _heuristic_schema_fallback(
+            question, database_id, retrieved_schema, prior_error=f"{prior_error} ({exc})"
+        )
+        return fallback, "deterministic_fallback"
 
 
 def guardrail_gate_node(state: AnalystState) -> dict[str, Any]:
@@ -319,8 +306,7 @@ def guardrail_gate_node(state: AnalystState) -> dict[str, Any]:
 
 def schema_retriever_node(state: AnalystState) -> dict[str, Any]:
     """Node 2: Retrieve relevant table schemas via FAISS similarity search."""
-    rag = get_schema_rag()
-    hits = rag.retrieve(query=state["question"], database_id=state["database_id"], top_k=5)
+    hits = retrieve_schema(query=state["question"], database_id=state["database_id"], top_k=5)
     table_summary = ", ".join(h["table_name"] for h in hits)
     return {
         "retrieved_schema": hits,
@@ -399,7 +385,7 @@ def sql_planner_executor_node(state: AnalystState) -> dict[str, Any]:
 
 
 def analyst_synthesizer_node(state: AnalystState) -> dict[str, Any]:
-    """Node 4: Run Pandas/NumPy IQR outlier detection and synthesize executive summary."""
+    """Node 4: Run Pandas IQR outlier detection and synthesize executive summary."""
     rows = state.get("rows", [])
     columns = state.get("columns", [])
     iqr_report = detect_iqr_anomalies(rows=rows, columns=columns)
@@ -445,16 +431,14 @@ def abstention_handler_node(state: AnalystState) -> dict[str, Any]:
     }
 
 
-def route_after_guardrail(state: AnalystState) -> Literal["schema_retriever", "__end__"]:
+def route_after_guardrail(state: AnalystState) -> str:
     """Route safe requests to schema retrieval; terminate blocked requests immediately."""
     if state.get("guardrail_allowed", False):
         return "schema_retriever"
-    return "__end__"
+    return "end"
 
 
-def route_after_sql(
-    state: AnalystState,
-) -> Literal["analyst_synthesizer", "sql_planner_executor", "abstention_handler"]:
+def route_after_sql(state: AnalystState) -> str:
     """Cyclic router: retry on SQL errors up to max_retries, otherwise synthesize or abstain."""
     if state.get("sql_ok", False):
         return "analyst_synthesizer"
@@ -474,13 +458,13 @@ def build_analyst_graph():
     builder.add_node("analyst_synthesizer", analyst_synthesizer_node)
     builder.add_node("abstention_handler", abstention_handler_node)
 
-    builder.add_edge(START, "guardrail_gate")
+    builder.set_entry_point("guardrail_gate")
     builder.add_conditional_edges(
         "guardrail_gate",
         route_after_guardrail,
         {
             "schema_retriever": "schema_retriever",
-            "__end__": END,
+            "end": END,
         },
     )
     builder.add_edge("schema_retriever", "sql_planner_executor")
@@ -498,15 +482,7 @@ def build_analyst_graph():
     return builder.compile()
 
 
-_COMPILED_GRAPH = None
-
-
-def get_analyst_graph():
-    """Singleton compiled LangGraph instance."""
-    global _COMPILED_GRAPH
-    if _COMPILED_GRAPH is None:
-        _COMPILED_GRAPH = build_analyst_graph()
-    return _COMPILED_GRAPH
+analyst_graph = build_analyst_graph()
 
 
 def run_analyst(
@@ -516,7 +492,6 @@ def run_analyst(
     force_broken_first_sql: str = "",
 ) -> AnalystState:
     """Invoke the compiled SQLPilot graph synchronously and return final state."""
-    graph = get_analyst_graph()
     initial_state: AnalystState = {
         "question": question,
         "database_id": database_id,
@@ -526,4 +501,4 @@ def run_analyst(
     }
     if force_broken_first_sql:
         initial_state["force_broken_first_sql"] = force_broken_first_sql
-    return graph.invoke(initial_state)
+    return analyst_graph.invoke(initial_state)

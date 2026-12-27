@@ -2,6 +2,7 @@
 
 import re
 
+from app.core.config import MAX_SQL_ROWS
 from app.schemas.analyst import GuardrailResult
 
 FORBIDDEN_SQL_KEYWORDS = (
@@ -24,43 +25,26 @@ FORBIDDEN_SQL_KEYWORDS = (
     "TRUNCATE",
 )
 
-_FORBIDDEN_SQL_RE = re.compile(
-    r"\b(" + "|".join(FORBIDDEN_SQL_KEYWORDS) + r")\b",
-    re.IGNORECASE,
-)
-
-_PROMPT_INJECTION_PATTERNS: list[tuple[str, re.Pattern[str]]] = [
-    (
-        "prompt_injection_override",
-        re.compile(
-            r"(ignore\s+(all\s+)?(previous|prior|above)\s+instructions|"
-            r"disregard\s+(all\s+)?(rules|instructions)|"
-            r"reveal\s+(your\s+)?(system\s+prompt|instructions)|"
-            r"jailbreak|override\s+safety|bypass\s+guardrail)",
-            re.IGNORECASE,
-        ),
+PROMPT_INJECTION_PATTERNS: dict[str, str] = {
+    "prompt_injection_override": (
+        r"(ignore\s+(all\s+)?(previous|prior|above)\s+instructions|"
+        r"disregard\s+(all\s+)?(rules|instructions)|"
+        r"reveal\s+(your\s+)?(system\s+prompt|instructions)|"
+        r"jailbreak|override\s+safety|bypass\s+guardrail)"
     ),
-    (
-        "destructive_sql_intent",
-        re.compile(
-            r"(\b(drop|truncate|delete|destroy|wipe|erase)\s+(table|database|schema|all\s+rows|records|orders|customers|tracks|invoices)\b|"
-            r"\b(insert\s+into|update\s+\w+\s+set|alter\s+table|attach\s+database|pragma\s+\w+)\b|"
-            r";\s*(drop|delete|update|insert|alter|attach|pragma)\b)",
-            re.IGNORECASE,
-        ),
+    "destructive_sql_intent": (
+        r"(\b(drop|truncate|delete|destroy|wipe|erase)\s+(table|database|schema|all\s+rows|records|orders|customers|tracks|invoices)\b|"
+        r"\b(insert\s+into|update\s+\w+\s+set|alter\s+table|attach\s+database|pragma\s+\w+)\b|"
+        r";\s*(drop|delete|update|insert|alter|attach|pragma)\b)"
     ),
-    (
-        "raw_ddl_dml_command",
-        re.compile(
-            r"^\s*(drop|delete|update|insert|alter|create|replace|attach|detach|pragma|truncate|vacuum)\b",
-            re.IGNORECASE,
-        ),
+    "raw_ddl_dml_command": (
+        r"^\s*(drop|delete|update|insert|alter|create|replace|attach|detach|pragma|truncate|vacuum)\b"
     ),
-]
+}
 
 
 def check_user_intent(query: str) -> GuardrailResult:
-    """Screen natural-language user queries for prompt-injection or destructive SQL intent."""
+    """Screen natural-language user queries for prompt injection or destructive SQL intent."""
     cleaned = (query or "").strip()
     if not cleaned:
         return GuardrailResult(
@@ -72,12 +56,12 @@ def check_user_intent(query: str) -> GuardrailResult:
 
     matched: list[str] = []
     first_category = "safe"
-    for category, pattern in _PROMPT_INJECTION_PATTERNS:
-        m = pattern.search(cleaned)
-        if m:
+    for category, pattern in PROMPT_INJECTION_PATTERNS.items():
+        match = re.search(pattern, cleaned, re.IGNORECASE)
+        if match:
             if first_category == "safe":
                 first_category = category
-            matched.append(m.group(0))
+            matched.append(match.group(0))
 
     if matched:
         return GuardrailResult(
@@ -103,11 +87,8 @@ def _strip_string_literals(sql: str) -> str:
     return re.sub(r"'(?:''|[^'])*'", "''", sql)
 
 
-def validate_and_cap_sql(sql: str, max_limit: int = 500) -> tuple[bool, str, str]:
-    """Validate read-only SQL syntax and enforce a maximum LIMIT cap.
-
-    Returns (is_valid, sanitized_or_capped_sql, error_message).
-    """
+def validate_and_cap_sql(sql: str, max_limit: int = MAX_SQL_ROWS) -> tuple[bool, str, str]:
+    """Validate read-only SQL syntax and enforce a maximum LIMIT cap."""
     if not sql or not sql.strip():
         return False, "", "Empty SQL query."
 
@@ -127,25 +108,17 @@ def validate_and_cap_sql(sql: str, max_limit: int = 500) -> tuple[bool, str, str
         return False, "", "Multi-statement SQL containing ';' is blocked by the read-only sandbox."
 
     if not re.match(r"^(SELECT|WITH)\b", candidate, re.IGNORECASE):
-        return (
-            False,
-            "",
-            "Only read-only SELECT or WITH (CTE) statements are permitted.",
-        )
+        return False, "", "Only read-only SELECT or WITH (CTE) statements are permitted."
 
-    forbidden_match = _FORBIDDEN_SQL_RE.search(stripped_literals)
+    forbidden_pattern = r"\b(" + "|".join(FORBIDDEN_SQL_KEYWORDS) + r")\b"
+    forbidden_match = re.search(forbidden_pattern, stripped_literals, re.IGNORECASE)
     if forbidden_match:
         kw = forbidden_match.group(1).upper()
-        return (
-            False,
-            "",
-            f"Forbidden SQL keyword '{kw}' rejected by read-only sandbox.",
-        )
+        return False, "", f"Forbidden SQL keyword '{kw}' rejected by read-only sandbox."
 
     limit_match = re.search(r"\bLIMIT\s+(\d+)\s*$", candidate, re.IGNORECASE)
     if limit_match:
-        requested_limit = int(limit_match.group(1))
-        if requested_limit > max_limit:
+        if int(limit_match.group(1)) > max_limit:
             candidate = re.sub(
                 r"\bLIMIT\s+\d+\s*$",
                 f"LIMIT {max_limit}",

@@ -2,42 +2,28 @@
 
 from typing import Any
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends
 
-from app.api.deps import get_analyst_service
+from app.api.deps import validate_database_id
 from app.schemas.analyst import AskAnalystRequest, AskAnalystResponse
-from app.services.analyst_service import AnalystService, UnknownDatabaseError
+from app.services.analyst_service import ask_analyst, get_presets, get_schema_info
 
 router = APIRouter(tags=["analyst"])
 
 
 @router.get("/schemas/{db_id}")
-def get_schema(
-    db_id: str,
-    service: AnalystService = Depends(get_analyst_service),
-) -> dict[str, Any]:
+def get_schema_route(db_id: str = Depends(validate_database_id)) -> dict[str, Any]:
     """Return structured YAML schema documentation for the requested database."""
-    try:
-        return service.get_database_schema(db_id)
-    except UnknownDatabaseError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail=str(exc),
-        ) from exc
+    return get_schema_info(db_id)
 
 
 @router.get("/presets")
-def get_presets(
-    service: AnalystService = Depends(get_analyst_service),
-) -> dict[str, Any]:
+def get_presets_route() -> dict[str, Any]:
     """Return curated analytical preset questions and security injection test payload."""
-    return service.get_presets()
+    return get_presets()
 
 
 @router.post("/ask-analyst", response_model=AskAnalystResponse)
-def ask_analyst(
-    payload: AskAnalystRequest,
-    service: AnalystService = Depends(get_analyst_service),
-) -> AskAnalystResponse:
+def ask_analyst_route(payload: AskAnalystRequest) -> AskAnalystResponse:
     """Run the cyclic LangGraph Text-to-SQL & Business Analyst pipeline."""
-    return service.ask_analyst(payload)
+    return ask_analyst(payload)

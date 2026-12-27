@@ -4,16 +4,18 @@ import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { cn } from '@/lib/cn';
 
-const MONETARY_COL_RE = /(revenue|gmv|freight|price|payment_value|total_payment|total_spend|lifetime_spend|spend|^total$)/i;
+const MONETARY_COL_RE =
+  /(revenue|gmv|freight|price|payment_value|total_payment|total_spend|lifetime_spend|spend|^total$)/i;
 
 function formatCellNumber(val, col) {
   const isMoney = MONETARY_COL_RE.test(String(col || ''));
-  const formatted = Number.isInteger(val) && !isMoney
-    ? val.toLocaleString('en-IN')
-    : Number(val).toLocaleString('en-IN', {
-        minimumFractionDigits: isMoney ? 2 : 0,
-        maximumFractionDigits: isMoney ? 2 : 4,
-      });
+  const formatted =
+    Number.isInteger(val) && !isMoney
+      ? val.toLocaleString('en-IN')
+      : Number(val).toLocaleString('en-IN', {
+          minimumFractionDigits: isMoney ? 2 : 0,
+          maximumFractionDigits: isMoney ? 2 : 4,
+        });
   return isMoney ? `₹${formatted}` : formatted;
 }
 
@@ -49,10 +51,10 @@ export default function ResultTable({
 
   return (
     <Card className="overflow-hidden p-0 sm:p-0">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 px-4 py-3.5 sm:px-5">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 bg-elevated/50 px-4 py-3.5 sm:px-5">
         <div className="flex flex-wrap items-center gap-2">
           <Table className="h-4 w-4 text-success" />
-          <h3 className="text-sm font-semibold text-ink">Query Result Set</h3>
+          <h3 className="font-display text-sm font-semibold text-ink">Query Result Set</h3>
           <Badge variant="default" className="font-mono normal-case">
             {rowCount} row(s)
           </Badge>
@@ -61,34 +63,37 @@ export default function ResultTable({
 
         {rows.length > 0 ? (
           <Button variant="secondary" size="xs" onClick={handleDownloadCsv}>
-            <Download className="h-3.5 w-3.5 text-ink-muted" />
+            <Download className="h-3.5 w-3.5 text-accent" />
             <span>Export CSV</span>
           </Button>
         ) : null}
       </div>
 
       {rows.length === 0 ? (
-        <div className="p-6 text-center text-sm text-ink-muted">
+        <div className="p-8 text-center text-sm text-ink-muted">
           Query succeeded with 0 matching rows.
         </div>
       ) : (
-        <div className="custom-scrollbar max-h-[420px] overflow-x-auto">
+        <div className="custom-scrollbar max-h-[440px] overflow-auto">
           <table className="w-full border-collapse text-left">
-            <thead className="sticky top-0 z-10 bg-elevated">
+            <thead className="sticky top-0 z-10 bg-elevated shadow-[0_1px_0_0_rgba(30,41,59,1)]">
               <tr>
                 {columns.map((col) => (
                   <th
                     key={col}
-                    className="whitespace-nowrap border-b border-slate-200 px-4 py-2.5 font-mono text-xs font-semibold uppercase tracking-wider text-ink-muted"
+                    className="whitespace-nowrap border-b border-slate-800 px-4 py-2.5 font-mono text-xs font-semibold uppercase tracking-wider text-cyan-200/90"
                   >
                     {col}
                   </th>
                 ))}
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-200/80 bg-surface">
+            <tbody className="divide-y divide-slate-800/70">
               {rows.map((row, idx) => (
-                <tr key={idx} className="transition-colors hover:bg-blue-50/40">
+                <tr
+                  key={idx}
+                  className="odd:bg-surface even:bg-navy/35 transition-colors hover:bg-cyan-500/10"
+                >
                   {columns.map((col) => {
                     const val = row[col];
                     const isNum = typeof val === 'number';
@@ -97,14 +102,18 @@ export default function ResultTable({
                         key={col}
                         className={cn(
                           'whitespace-nowrap px-4 py-2.5 text-sm',
-                          isNum ? 'text-right font-mono text-ink' : 'text-ink',
+                          isNum
+                            ? 'text-right font-mono tabular-nums text-slate-100'
+                            : 'text-slate-200',
                         )}
                       >
-                        {val === null || val === undefined
-                          ? 'NULL'
-                          : isNum
-                            ? formatCellNumber(val, col)
-                            : String(val)}
+                        {val === null || val === undefined ? (
+                          <span className="font-mono text-xs italic text-slate-500">NULL</span>
+                        ) : isNum ? (
+                          formatCellNumber(val, col)
+                        ) : (
+                          String(val)
+                        )}
                       </td>
                     );
                   })}

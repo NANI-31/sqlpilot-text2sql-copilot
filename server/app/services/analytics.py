@@ -1,13 +1,17 @@
-"""Pandas/NumPy IQR anomaly detection and executive summary synthesis."""
+"""Pandas IQR anomaly detection and executive summary synthesis."""
 
 import re
 from typing import Any
 
-import numpy as np
 import pandas as pd
 
 _IDENTIFIER_COL_RE = re.compile(
     r"(^id$|_id$|^zip|zip_code|postal|year$|month$|quarter$|rank$|row_num|seq|sequential)",
+    re.IGNORECASE,
+)
+
+_MONETARY_COL_RE = re.compile(
+    r"(revenue|gmv|freight|price|payment_value|total_payment|total_spend|lifetime_spend|spend|^total$)",
     re.IGNORECASE,
 )
 
@@ -42,27 +46,24 @@ def detect_iqr_anomalies(
         if _IDENTIFIER_COL_RE.search(str(col)):
             continue
         series = pd.to_numeric(df[col], errors="coerce").dropna()
-        if len(series) < 4:
-            continue
-        if series.nunique() < 3:
+        if len(series) < 4 or series.nunique() < 3:
             continue
 
         evaluated_columns.append(str(col))
-        values = series.to_numpy(dtype=float)
-        q1 = float(np.percentile(values, 25))
-        q3 = float(np.percentile(values, 75))
-        median = float(np.percentile(values, 50))
-        iqr = float(q3 - q1)
-        lower_bound = float(q1 - 1.5 * iqr)
-        upper_bound = float(q3 + 1.5 * iqr)
+        q1 = float(series.quantile(0.25))
+        q3 = float(series.quantile(0.75))
+        median = float(series.median())
+        iqr = q3 - q1
+        lower_bound = q1 - 1.5 * iqr
+        upper_bound = q3 + 1.5 * iqr
 
         column_stats[str(col)] = {
-            "count": int(len(values)),
-            "min": round(float(np.min(values)), 4),
+            "count": int(len(series)),
+            "min": round(float(series.min()), 4),
             "q1": round(q1, 4),
             "median": round(median, 4),
             "q3": round(q3, 4),
-            "max": round(float(np.max(values)), 4),
+            "max": round(float(series.max()), 4),
             "iqr": round(iqr, 4),
             "lower_bound": round(lower_bound, 4),
             "upper_bound": round(upper_bound, 4),
@@ -71,13 +72,10 @@ def detect_iqr_anomalies(
         if iqr <= 0.0:
             continue
 
-        numeric_col = pd.to_numeric(df[col], errors="coerce")
-        outlier_mask = (numeric_col < lower_bound) | (numeric_col > upper_bound)
-        for idx, is_outlier in outlier_mask.items():
-            if not bool(is_outlier):
-                continue
-            val = float(numeric_col.loc[idx])
-            direction = "high" if val > upper_bound else "low"
+        outliers = series[(series < lower_bound) | (series > upper_bound)]
+        for idx, val in outliers.items():
+            numeric_val = float(val)
+            direction = "high" if numeric_val > upper_bound else "low"
             row_label = (
                 str(df.loc[idx, label_cols[0]])
                 if label_cols
@@ -88,7 +86,7 @@ def detect_iqr_anomalies(
                     "row_index": int(idx),
                     "row_label": row_label,
                     "column": str(col),
-                    "value": round(val, 4),
+                    "value": round(numeric_val, 4),
                     "direction": direction,
                     "lower_bound": round(lower_bound, 4),
                     "upper_bound": round(upper_bound, 4),
@@ -96,15 +94,18 @@ def detect_iqr_anomalies(
                 }
             )
 
-    summary_note = (
-        f"Detected {len(anomalies)} IQR outlier(s) across {len(evaluated_columns)} numeric column(s)."
-        if anomalies
-        else (
-            f"No 1.5x IQR outliers detected across {len(evaluated_columns)} numeric column(s)."
-            if evaluated_columns
-            else "Insufficient numeric distribution (>=4 rows required) for IQR outlier analysis."
+    if anomalies:
+        summary_note = (
+            f"Detected {len(anomalies)} IQR outlier(s) across {len(evaluated_columns)} numeric column(s)."
         )
-    )
+    elif evaluated_columns:
+        summary_note = (
+            f"No 1.5x IQR outliers detected across {len(evaluated_columns)} numeric column(s)."
+        )
+    else:
+        summary_note = (
+            "Insufficient numeric distribution (>=4 rows required) for IQR outlier analysis."
+        )
 
     return {
         "has_anomalies": len(anomalies) > 0,
@@ -114,12 +115,6 @@ def detect_iqr_anomalies(
         "column_stats": column_stats,
         "summary_note": summary_note,
     }
-
-
-_MONETARY_COL_RE = re.compile(
-    r"(revenue|gmv|freight|price|payment_value|total_payment|total_spend|lifetime_spend|spend|^total$)",
-    re.IGNORECASE,
-)
 
 
 def _format_value(val: Any, col_name: str = "") -> str:
@@ -147,14 +142,12 @@ def synthesize_executive_summary(
             "The query succeeded but returned 0 rows."
         )
 
-    n_rows = len(rows)
     first_row = rows[0]
     highlights = ", ".join(
         f"{col}={_format_value(first_row[col], col)}" for col in columns[:4] if col in first_row
     )
-
     parts = [
-        f"Analyzed {n_rows} result row(s) from `{database_id}`.",
+        f"Analyzed {len(rows)} result row(s) from `{database_id}`.",
         f"Lead record: {highlights}.",
     ]
 

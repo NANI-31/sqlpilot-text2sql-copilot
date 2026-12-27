@@ -8,18 +8,18 @@ from typing import Any
 
 from langchain_core.tools import tool
 
-from app.core.config import AVAILABLE_DATABASES, DATABASES_DIR, DEFAULT_MAX_LIMIT
+from app.core.config import DATABASES_DIR, MAX_SQL_ROWS, SUPPORTED_DATABASES
 from app.graph.guardrails import validate_and_cap_sql
 
 
 def resolve_db_path(database_id: str, db_dir: Path | None = None) -> Path:
     """Resolve database_id to an existing SQLite file path."""
     base = db_dir or DATABASES_DIR
-    if database_id not in AVAILABLE_DATABASES:
+    if database_id not in SUPPORTED_DATABASES:
         raise ValueError(
-            f"Unknown database_id '{database_id}'. Valid options: {sorted(AVAILABLE_DATABASES)}"
+            f"Unknown database_id '{database_id}'. Valid options: {sorted(SUPPORTED_DATABASES)}"
         )
-    db_path = base / AVAILABLE_DATABASES[database_id]
+    db_path = base / SUPPORTED_DATABASES[database_id]
     if not db_path.exists():
         raise FileNotFoundError(f"SQLite database not found at: {db_path}")
     return db_path
@@ -28,7 +28,7 @@ def resolve_db_path(database_id: str, db_dir: Path | None = None) -> Path:
 def execute_readonly_sql(
     database_id: str,
     sql: str,
-    max_limit: int = DEFAULT_MAX_LIMIT,
+    max_limit: int = MAX_SQL_ROWS,
     db_dir: Path | None = None,
 ) -> dict[str, Any]:
     """Validate and execute read-only SQL against SQLite with PRAGMA query_only = ON."""
@@ -111,11 +111,6 @@ def execute_readonly_sql(
 
 @tool("run_readonly_sql")
 def run_readonly_sql_tool(database_id: str, sql: str) -> str:
-    """Execute a read-only SELECT/WITH SQLite query with PRAGMA query_only=ON and LIMIT 500.
-
-    Args:
-        database_id: Target database ('chinook' or 'olist_demo').
-        sql: A single read-only SELECT or WITH query.
-    """
-    result = execute_readonly_sql(database_id=database_id, sql=sql, max_limit=DEFAULT_MAX_LIMIT)
+    """Execute a read-only SELECT/WITH SQLite query with PRAGMA query_only=ON and LIMIT 500."""
+    result = execute_readonly_sql(database_id=database_id, sql=sql, max_limit=MAX_SQL_ROWS)
     return json.dumps(result, default=str)

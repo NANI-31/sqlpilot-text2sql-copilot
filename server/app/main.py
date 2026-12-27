@@ -5,11 +5,11 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.routes_analyst import router as analyst_router
 from app.api.routes_health import router as health_router
-from app.core.config import settings
+from app.core.config import APP_TITLE, APP_VERSION, get_cors_origins
 
 app = FastAPI(
-    title=settings.app_title,
-    version=settings.app_version,
+    title=APP_TITLE,
+    version=APP_VERSION,
     description=(
         "Read-only multi-agent analytical copilot powered by LangGraph, FAISS Schema RAG, "
         "LCEL PydanticOutputParser SQL planning, SQLite query_only sandbox, and IQR outlier detection."
@@ -18,7 +18,7 @@ app = FastAPI(
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=settings.cors_origins_list,
+    allow_origins=get_cors_origins(),
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],

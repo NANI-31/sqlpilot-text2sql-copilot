@@ -1,12 +1,14 @@
 import { cn } from '@/lib/cn';
 
 const VARIANT_CLASSES = {
-  primary: 'bg-accent text-white shadow-xs hover:bg-accent-strong',
+  primary:
+    'bg-accent text-slate-950 shadow-[0_0_20px_-4px_rgba(6,182,212,0.55)] hover:bg-cyan-400 active:bg-accent-strong',
   secondary:
-    'border border-slate-200 bg-surface text-ink shadow-2xs hover:border-blue-300 hover:bg-blue-50/50 hover:text-accent',
+    'border border-slate-700/90 bg-elevated/90 text-ink shadow-2xs hover:border-cyan-500/50 hover:bg-elevated hover:text-cyan-300',
   subtle:
-    'border border-slate-200 bg-canvas text-ink-muted hover:border-slate-300 hover:text-ink',
-  danger: 'border border-rose-200 bg-rose-50 text-danger hover:bg-rose-100',
+    'border border-slate-800 bg-navy/80 text-ink-muted hover:border-slate-700 hover:bg-elevated/70 hover:text-ink',
+  danger:
+    'border border-rose-500/35 bg-rose-500/10 text-rose-300 hover:border-rose-500/60 hover:bg-rose-500/20',
   ghost: 'text-ink-muted hover:bg-elevated hover:text-ink',
 };
 
@@ -30,7 +32,7 @@ export function Button({
     <button
       type={type}
       className={cn(
-        'inline-flex cursor-pointer items-center justify-center gap-1.5 font-semibold transition disabled:cursor-not-allowed disabled:opacity-55',
+        'inline-flex cursor-pointer items-center justify-center gap-1.5 font-semibold transition disabled:cursor-not-allowed disabled:opacity-50',
         VARIANT_CLASSES[variant] || VARIANT_CLASSES.primary,
         SIZE_CLASSES[size] || SIZE_CLASSES.md,
         className,

@@ -1,18 +1,15 @@
-"""FastAPI dependency providers for SQLPilot services and retrieval index."""
+"""FastAPI dependency helpers for SQLPilot."""
 
-from fastapi import Depends
+from fastapi import HTTPException, status
 
-from app.retrieval.schema_rag import SchemaRAGIndex, get_schema_rag
-from app.services.analyst_service import AnalystService
-
-
-def get_schema_rag_dep() -> SchemaRAGIndex:
-    """Provide the loaded FAISS SchemaRAGIndex singleton as a FastAPI dependency."""
-    return get_schema_rag()
+from app.core.config import SUPPORTED_DATABASES
 
 
-def get_analyst_service(
-    schema_rag: SchemaRAGIndex = Depends(get_schema_rag_dep),
-) -> AnalystService:
-    """Build an AnalystService bound to the active SchemaRAGIndex."""
-    return AnalystService(schema_rag=schema_rag)
+def validate_database_id(db_id: str) -> str:
+    """Validate that the requested database ID is supported, or raise HTTP 404."""
+    if db_id not in SUPPORTED_DATABASES:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Unknown database '{db_id}'. Valid options: {sorted(SUPPORTED_DATABASES.keys())}",
+        )
+    return db_id

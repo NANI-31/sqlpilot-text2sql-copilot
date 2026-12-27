@@ -8,18 +8,18 @@ from typing import Any
 import yaml
 from langchain_community.vectorstores import FAISS
 from langchain_core.documents import Document
-# from langchain_huggingface import HuggingFaceEmbeddings
 from langchain_openai import OpenAIEmbeddings
 
 from app.core.config import (
-    AVAILABLE_DATABASES,
     DATABASES_DIR,
     EMBEDDING_MODEL_NAME,
     FAISS_INDEX_PATH,
+    INDEX_DIR,
     LLM_API_KEY,
     LLM_BASE_URL,
     METADATA_PATH,
     SCHEMA_DOCS_DIR,
+    SUPPORTED_DATABASES,
 )
 
 DATABASE_DESCRIPTIONS = {
@@ -51,6 +51,10 @@ _SKIP_SAMPLE_COL_TOKENS = (
     "approved_at",
 )
 
+_embeddings: OpenAIEmbeddings | None = None
+_vectorstore: FAISS | None = None
+_chunks: list[dict[str, Any]] = []
+
 
 def _should_sample_column(col_name: str, col_type: str) -> bool:
     lower_name = col_name.lower()
@@ -81,7 +85,7 @@ def introspect_database_schema(database_id: str, db_path: Path) -> dict[str, Any
 
             columns: list[dict[str, Any]] = []
             sample_values: dict[str, list[str]] = {}
-            for cid, cname, ctype, notnull, dflt, pk in col_rows:
+            for _, cname, ctype, notnull, _, pk in col_rows:
                 columns.append(
                     {
                         "name": cname,
@@ -142,7 +146,7 @@ def generate_schema_yaml_docs(
     target_dir.mkdir(parents=True, exist_ok=True)
 
     written: dict[str, Path] = {}
-    for db_id, filename in AVAILABLE_DATABASES.items():
+    for db_id, filename in SUPPORTED_DATABASES.items():
         db_path = base_db_dir / filename
         if not db_path.exists():
             continue
@@ -180,159 +184,118 @@ def _table_to_chunk_text(db_id: str, db_desc: str, table_doc: dict[str, Any]) ->
     )
 
 
-class SchemaRAGIndex:
-    """LangChain FAISS retriever over structured database schema YAML chunks."""
-
-    def __init__(
-        self,
-        model_name: str = EMBEDDING_MODEL_NAME,
-        index_path: Path = FAISS_INDEX_PATH,
-        metadata_path: Path = METADATA_PATH,
-        schema_docs_dir: Path = SCHEMA_DOCS_DIR,
-    ) -> None:
-        self.model_name = model_name
-        self.index_path = index_path
-        self.metadata_path = metadata_path
-        self.schema_docs_dir = schema_docs_dir
-        # self._embeddings: HuggingFaceEmbeddings | None = None
-        self._embeddings: OpenAIEmbeddings | None = None
-        self._vectorstore: FAISS | None = None
-        self._chunks: list[dict[str, Any]] = []
-
-    @property
-    def embeddings(self) -> OpenAIEmbeddings:
-        if self._embeddings is None:
-            # self._embeddings = HuggingFaceEmbeddings(
-            #     model_name=self.model_name,
-            #     encode_kwargs={"normalize_embeddings": True},
-            # )
-            self._embeddings = OpenAIEmbeddings(
-                model=self.model_name,
-                api_key=LLM_API_KEY,
-                base_url=LLM_BASE_URL,
-            )
-        return self._embeddings
-
-    def build_index(self, rebuild_yaml: bool = False) -> int:
-        """Build or rebuild the LangChain FAISS index from schema YAML files."""
-        if rebuild_yaml or not list(self.schema_docs_dir.glob("*.yaml")):
-            generate_schema_yaml_docs(out_dir=self.schema_docs_dir)
-
-        chunks: list[dict[str, Any]] = []
-        docs: list[Document] = []
-        for yaml_file in sorted(self.schema_docs_dir.glob("*.yaml")):
-            with yaml_file.open("r", encoding="utf-8") as fh:
-                doc = yaml.safe_load(fh)
-            db_id = doc["database_id"]
-            db_desc = doc.get("description", "")
-            for tbl in doc["tables"]:
-                chunk_text = _table_to_chunk_text(db_id, db_desc, tbl)
-                meta = {
-                    "database_id": db_id,
-                    "table_name": tbl["table_name"],
-                    "row_count": tbl["row_count"],
-                    "columns": tbl["columns"],
-                    "relationships": tbl.get("relationships", []),
-                    "sample_values": tbl.get("sample_values", {}),
-                    "chunk_text": chunk_text,
-                }
-                chunks.append(meta)
-                docs.append(Document(page_content=chunk_text, metadata=meta))
-
-        vectorstore = FAISS.from_documents(
-            documents=docs,
-            embedding=self.embeddings,
+def get_embeddings() -> OpenAIEmbeddings:
+    """Return the shared OpenAIEmbeddings client configured via .env."""
+    global _embeddings
+    if _embeddings is None:
+        _embeddings = OpenAIEmbeddings(
+            model=EMBEDDING_MODEL_NAME,
+            api_key=LLM_API_KEY,
+            base_url=LLM_BASE_URL,
         )
-
-        self.index_path.parent.mkdir(parents=True, exist_ok=True)
-        vectorstore.save_local(
-            str(self.index_path.parent),
-            index_name=self.index_path.stem,
-        )
-        with self.metadata_path.open("w", encoding="utf-8") as fh:
-            json.dump(chunks, fh, indent=2)
-
-        self._vectorstore = vectorstore
-        self._chunks = chunks
-        return len(chunks)
-
-    def ensure_loaded(self) -> None:
-        """Load LangChain FAISS index & metadata from disk, building them if missing."""
-        pkl_path = self.index_path.with_suffix(".pkl")
-        if self._vectorstore is not None and self._chunks:
-            return
-        if not self.index_path.exists() or not pkl_path.exists() or not self.metadata_path.exists():
-            self.build_index(rebuild_yaml=True)
-            return
-        self._vectorstore = FAISS.load_local(
-            str(self.index_path.parent),
-            self.embeddings,
-            index_name=self.index_path.stem,
-            allow_dangerous_deserialization=True,
-        )
-        with self.metadata_path.open("r", encoding="utf-8") as fh:
-            self._chunks = json.load(fh)
-
-    def retrieve(self, query: str, database_id: str, top_k: int = 5) -> list[dict[str, Any]]:
-        """Retrieve top-k schema table chunks for the target database_id."""
-        self.ensure_loaded()
-        assert self._vectorstore is not None
-
-        similarity_results = self._vectorstore.similarity_search(
-            query=query,
-            k=top_k,
-            filter={"database_id": database_id},
-            fetch_k=max(len(self._chunks), 50),
-        )
-
-        results: list[dict[str, Any]] = []
-        for doc in similarity_results:
-            chunk = doc.metadata
-            results.append(
-                {
-                    "database_id": chunk["database_id"],
-                    "table_name": chunk["table_name"],
-                    "row_count": chunk["row_count"],
-                    "columns": chunk["columns"],
-                    "relationships": chunk["relationships"],
-                    "sample_values": chunk["sample_values"],
-                    "chunk_text": chunk["chunk_text"],
-                }
-            )
-        return results
-
-    def get_database_schema(self, database_id: str) -> dict[str, Any]:
-        """Return full YAML schema document for a database."""
-        yaml_path = self.schema_docs_dir / f"{database_id}.yaml"
-        if not yaml_path.exists():
-            generate_schema_yaml_docs(out_dir=self.schema_docs_dir)
-        if not yaml_path.exists():
-            raise FileNotFoundError(f"Schema documentation not found for '{database_id}'.")
-        with yaml_path.open("r", encoding="utf-8") as fh:
-            return yaml.safe_load(fh)
+    return _embeddings
 
 
-_GLOBAL_SCHEMA_RAG: SchemaRAGIndex | None = None
+def build_schema_index(rebuild_yaml: bool = False) -> int:
+    """Build or rebuild the LangChain FAISS index from schema YAML files."""
+    global _vectorstore, _chunks
+
+    if rebuild_yaml or not list(SCHEMA_DOCS_DIR.glob("*.yaml")):
+        generate_schema_yaml_docs(out_dir=SCHEMA_DOCS_DIR)
+
+    chunks: list[dict[str, Any]] = []
+    docs: list[Document] = []
+    for yaml_file in sorted(SCHEMA_DOCS_DIR.glob("*.yaml")):
+        with yaml_file.open("r", encoding="utf-8") as fh:
+            doc = yaml.safe_load(fh)
+        db_id = doc["database_id"]
+        db_desc = doc.get("description", "")
+        for tbl in doc["tables"]:
+            chunk_text = _table_to_chunk_text(db_id, db_desc, tbl)
+            meta = {
+                "database_id": db_id,
+                "table_name": tbl["table_name"],
+                "row_count": tbl["row_count"],
+                "columns": tbl["columns"],
+                "relationships": tbl.get("relationships", []),
+                "sample_values": tbl.get("sample_values", {}),
+                "chunk_text": chunk_text,
+            }
+            chunks.append(meta)
+            docs.append(Document(page_content=chunk_text, metadata=meta))
+
+    vectorstore = FAISS.from_documents(documents=docs, embedding=get_embeddings())
+    INDEX_DIR.mkdir(parents=True, exist_ok=True)
+    vectorstore.save_local(str(INDEX_DIR), index_name=FAISS_INDEX_PATH.stem)
+    with METADATA_PATH.open("w", encoding="utf-8") as fh:
+        json.dump(chunks, fh, indent=2)
+
+    _vectorstore = vectorstore
+    _chunks = chunks
+    return len(chunks)
 
 
-def get_schema_rag() -> SchemaRAGIndex:
-    """Singleton accessor for SchemaRAGIndex."""
-    global _GLOBAL_SCHEMA_RAG
-    if _GLOBAL_SCHEMA_RAG is None:
-        _GLOBAL_SCHEMA_RAG = SchemaRAGIndex()
-        _GLOBAL_SCHEMA_RAG.ensure_loaded()
-    return _GLOBAL_SCHEMA_RAG
+def ensure_index_loaded() -> None:
+    """Load the FAISS index and metadata JSON from disk, building if missing."""
+    global _vectorstore, _chunks
+
+    if _vectorstore is not None and _chunks:
+        return
+
+    pkl_path = FAISS_INDEX_PATH.with_suffix(".pkl")
+    if not FAISS_INDEX_PATH.exists() or not pkl_path.exists() or not METADATA_PATH.exists():
+        build_schema_index(rebuild_yaml=True)
+        return
+
+    _vectorstore = FAISS.load_local(
+        str(INDEX_DIR),
+        get_embeddings(),
+        index_name=FAISS_INDEX_PATH.stem,
+        allow_dangerous_deserialization=True,
+    )
+    with METADATA_PATH.open("r", encoding="utf-8") as fh:
+        _chunks = json.load(fh)
+
+
+def get_indexed_table_count() -> int:
+    """Return the total number of indexed table chunks."""
+    ensure_index_loaded()
+    return len(_chunks)
+
+
+def retrieve_schema(query: str, database_id: str, top_k: int = 5) -> list[dict[str, Any]]:
+    """Retrieve top-k schema table chunks for the target database_id."""
+    ensure_index_loaded()
+    assert _vectorstore is not None
+
+    similarity_results = _vectorstore.similarity_search(
+        query=query,
+        k=top_k,
+        filter={"database_id": database_id},
+        fetch_k=max(len(_chunks), 50),
+    )
+    return [dict(doc.metadata) for doc in similarity_results]
+
+
+def get_database_schema(database_id: str) -> dict[str, Any]:
+    """Return the full YAML schema document for a database."""
+    yaml_path = SCHEMA_DOCS_DIR / f"{database_id}.yaml"
+    if not yaml_path.exists():
+        generate_schema_yaml_docs(out_dir=SCHEMA_DOCS_DIR)
+    if not yaml_path.exists():
+        raise FileNotFoundError(f"Schema documentation not found for '{database_id}'.")
+    with yaml_path.open("r", encoding="utf-8") as fh:
+        return yaml.safe_load(fh)
 
 
 if __name__ == "__main__":
     written = generate_schema_yaml_docs()
     print("Generated schema YAML docs:", {k: str(v) for k, v in written.items()})
-    rag = SchemaRAGIndex()
-    n_indexed = rag.build_index(rebuild_yaml=False)
+    n_indexed = build_schema_index(rebuild_yaml=False)
     print(f"Built FAISS index ({EMBEDDING_MODEL_NAME}) with {n_indexed} table chunks -> {FAISS_INDEX_PATH}")
     for db_id, sample_q in [
         ("chinook", "Which rock artists generated the highest invoice revenue?"),
         ("olist_demo", "Which product categories have the longest delivery delays and lowest review scores?"),
     ]:
-        hits = rag.retrieve(sample_q, database_id=db_id, top_k=4)
+        hits = retrieve_schema(sample_q, database_id=db_id, top_k=4)
         print(f"Top hits for {db_id}:", [h["table_name"] for h in hits])
